@@ -560,6 +560,8 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
+#where::after,#state::after{content:" · v28"}
+#where{cursor:pointer}
 </style>
 </head>
 <aside>
@@ -1331,6 +1333,7 @@ function slider(label,done){
   box.append(text,i); return box;
 }
 const toasts=document.createElement('div'); toasts.id='toasts'; toasts.setAttribute('role','status'); document.body.append(toasts);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#where')){window.__dbg=!window.__dbg;const d=document.getElementById('dbgbox');if(d&&!window.__dbg)d.remove();toast(window.__dbg?'펜 점 기록 켜짐':'펜 점 기록 꺼짐')}});
 function toast(m){
   const t=document.createElement('div'); t.textContent=m; toasts.append(t);
   const stack=()=>[...toasts.children].reverse().forEach((el,i)=>{el.style.transform=`translateY(${-i*9}px) scale(${1-i*.05})`;el.style.opacity=i>2?0:1;el.style.zIndex=9-i});
@@ -1509,13 +1512,16 @@ const PCK='omninote.pencolors';
 const penColors=()=>{try{const c=JSON.parse(localStorage.getItem(PCK));if(Array.isArray(c)&&c.length)return c}catch(e){}return ['#222224']};
 const setPenColors=c=>{try{localStorage.setItem(PCK,JSON.stringify(c))}catch(e){}};
 const rnd=q=>{const t=Math.sin(q*12.9898+78.233)*43758.5453;return t-Math.floor(t)};
+let dbgDots=[];
 function paint(cv,strokes){
+  dbgDots=[];
   const g=cv.getContext('2d'), wx=cv.__wx||1, k=cv.width/(1000*wx);
   g.setTransform(k,0,0,k,0,0); g.clearRect(0,0,1000*wx,cv.height/k); g.lineCap=g.lineJoin='round';
   for(const s of strokes){
     g.strokeStyle=g.fillStyle=s.c; g.globalAlpha=s.h?.35:1;
     const p=s.p, n=p.length/3;
     if(n<1)continue;
+    if(window.__dbg)dbgDots.push([p[0],p[1],p[(n-1)*3],p[(n-1)*3+1],p]);
     const X=i=>p[i*3], Y=i=>p[i*3+1], mx=(i,j)=>(X(i)+X(j))/2, my=(i,j)=>(Y(i)+Y(j))/2;
     const pr=i=>{const a=Math.max(0,i-3),b=Math.min(n-1,i+3);let t=0;for(let q=a;q<=b;q++)t+=p[q*3+2];return t/(b-a+1)};
     const wd=i=>s.w*(.68+pr(i)/9*.62);
@@ -1525,14 +1531,14 @@ function paint(cv,strokes){
       if(n>1)g.lineTo(X(n-1),Y(n-1))};
     if(s.t==='pc'){
       let av=0;for(let q=0;q<n;q++)av+=p[q*3+2];av/=n;
-      g.globalAlpha=.6; g.lineWidth=s.w*(.55+av/9)*.9; trace(); g.stroke();
+      g.globalAlpha=.58; g.lineWidth=s.w*(.55+av/9)*.85; trace(); g.stroke();
       for(let i=0;i<n;i++){
         const x0=X(i),y0=Y(i),x1=i<n-1?X(i+1):x0,y1=i<n-1?Y(i+1):y0,L=Math.hypot(x1-x0,y1-y0),wi=wd(i);
-        const cnt=Math.max(1,Math.ceil(L*wi*.8)), ang=Math.atan2(y1-y0,x1-x0)+Math.PI/2;
+        const cnt=Math.max(1,Math.ceil(L*wi*1.1)), ang=Math.atan2(y1-y0,x1-x0)+Math.PI/2;
         for(let q=0;q<cnt;q++){
-          const t=q/cnt, sd=i*131+q*17.3, off=(rnd(sd)-.5)*wi*1.0;
-          g.globalAlpha=.42+rnd(sd+3)*.5; g.beginPath();
-          g.arc(x0+(x1-x0)*t+Math.cos(ang)*off,y0+(y1-y0)*t+Math.sin(ang)*off,.25+rnd(sd+7)*.45,0,7); g.fill();
+          const t=q/cnt, sd=i*131+q*17.3, off=(rnd(sd)-.5)*wi*.85;
+          g.globalAlpha=.25+rnd(sd+3)*.4; g.beginPath();
+          g.arc(x0+(x1-x0)*t+Math.cos(ang)*off,y0+(y1-y0)*t+Math.sin(ang)*off,.16+rnd(sd+7)*.26,0,7); g.fill();
         }
       }
       continue;
@@ -1546,6 +1552,8 @@ function paint(cv,strokes){
     }
     g.lineWidth=wd(n-1); g.beginPath(); g.moveTo(mx(n-2,n-1),my(n-2,n-1)); g.lineTo(X(n-1),Y(n-1)); g.stroke();
   }
+  g.globalAlpha=1;
+  if(window.__dbg)for(const d of dbgDots){g.globalAlpha=.9;g.fillStyle='#e22';g.beginPath();g.arc(d[0],d[1],5,0,7);g.fill();g.fillStyle='#27e';g.beginPath();g.arc(d[2],d[3],5,0,7);g.fill();g.fillStyle='#2a2';const q=d[4];for(let i=0;i<q.length;i+=3){g.beginPath();g.arc(q[i],q[i+1],1.6,0,7);g.fill()}}
   g.globalAlpha=1;
 }
 function segDist(x,y,ax,ay,bx,by){
@@ -1612,6 +1620,9 @@ function inkOn(box,id,parent){
   cv.__wx=ext?(notes[id]?.wx||1):1;
   fit();
   paint(cv,get());
+  const refit=()=>{if(inking)return;const ow=cv.width,oh=cv.height;fit();if(cv.width!==ow||cv.height!==oh)paint(cv,get())};
+  if(box.__ro)box.__ro.disconnect();
+  if(window.ResizeObserver){box.__ro=new ResizeObserver(refit);box.__ro.observe(box)}
   let live=null;
   const at=e=>{const b=cv.getBoundingClientRect(), W=b.width/(cv.__wx||1);return [Math.round((e.clientX-b.left)*10000/W)/10,Math.round((e.clientY-b.top)*10000/W)/10,Math.round((e.pointerType==='pen'?e.pressure:.5)*90)/10]};
   let ebase=null,lastE=null;
@@ -1632,21 +1643,26 @@ function inkOn(box,id,parent){
     const g=cv.getContext('2d'),k=cv.width/(1000*(cv.__wx||1)); g.setTransform(k,0,0,k,0,0);
     g.strokeStyle='rgba(120,120,125,.9)'; g.lineWidth=1.2; g.beginPath(); g.arc(x,y,r,0,7); g.stroke();
   };
-  let rawLast=null,edgeT=0;
+  let rawLast=null,edgeT=0,t0=0,lastTs=0,lastX=-1,lastY=-1,dlog=[],tail=[];const DBGF=()=>window.__dbg||/[?&]dbg=1/.test(location.search);
   cv.onpointerdown=e=>{
     if(e.pointerType==='touch'&&!pen.finger)return;
-    e.preventDefault(); cv.setPointerCapture(e.pointerId); inking=true;
+    e.preventDefault(); refit(); cv.setPointerCapture(e.pointerId); inking=true;
     if(pen.tool==='erase'){ebase=get();lastE=null;return erase(e)}
-    live={c:pen.color,w:pen.sz[pen.tool]||3,h:pen.tool==='high'?1:0,...(pen.tool==='pencil'?{t:'pc'}:{}),p:at(e)}; paint(cv,[...get(),live]);
+    live={c:pen.color,w:pen.sz[pen.tool]||3,h:pen.tool==='high'?1:0,...(pen.tool==='pencil'?{t:'pc'}:{}),p:at(e)}; t0=e.timeStamp; lastTs=e.timeStamp; lastX=e.clientX; lastY=e.clientY; tail=[];dlog=DBGF()?[['down',e.pointerType,Math.round(e.clientX),Math.round(e.clientY),+e.pressure.toFixed(2)]]:[]; paint(cv,[...get(),live]);
   };
   cv.onpointermove=e=>{
     if(!inking)return;
     if(pen.tool==='erase')return erase(e);
     if(!live)return;
     for(const ev of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){
-      const q=at(ev), n=live.p.length, lx=live.p[n-3], ly=live.p[n-2], lp=live.p[n-1];
-      const d=Math.hypot(q[0]-lx,q[1]-ly), k=Math.min(1,(pen.tool==='pencil'?.13:.17)+d/16); rawLast=q;
-      const sx=lx+(q[0]-lx)*k, sy=ly+(q[1]-ly)*k, sp=lp+(q[2]-lp)*.22;
+      if(ev.timeStamp<lastTs||(ev.timeStamp===lastTs&&ev.clientX===lastX&&ev.clientY===lastY))continue;
+      lastTs=ev.timeStamp;lastX=ev.clientX;lastY=ev.clientY;
+      if(DBGF()){tail.push([Math.round(ev.timeStamp-t0),Math.round(ev.clientX),Math.round(ev.clientY),+ev.pressure.toFixed(2)]);if(tail.length>8)tail.shift()}
+      if(DBGF()&&dlog.length<8)dlog.push([Math.round(ev.timeStamp-t0),Math.round(ev.clientX),Math.round(ev.clientY),+ev.pressure.toFixed(2),e.getCoalescedEvents?e.getCoalescedEvents().length:0]);
+      const q=at(ev); if(ev.timeStamp-t0<40&&live.p.length===3){live.p[0]=q[0];live.p[1]=q[1];continue}
+      const n=live.p.length, lx=live.p[n-3], ly=live.p[n-2], lp=live.p[n-1];
+      const d=Math.hypot(q[0]-lx,q[1]-ly), k=.8; rawLast=q;
+      const sx=lx+(q[0]-lx)*k, sy=ly+(q[1]-ly)*k, sp=lp+(q[2]-lp)*.35;
       if(Math.hypot(sx-lx,sy-ly)>=.7)live.p.push(Math.round(sx*10)/10,Math.round(sy*10)/10,Math.round(sp*10)/10);
     }
     if(ext){
@@ -1657,7 +1673,7 @@ function inkOn(box,id,parent){
       }else edgeT=0
       if(e.clientX>sr.right-44)sh.scrollLeft+=12; else if(e.clientX<sr.left+44&&sh.scrollLeft>0)sh.scrollLeft-=12;
     }
-    paint(cv,[...get(),live]);
+    paint(cv,[...get(),{...live,p:relax(live.p,live.t==='pc'?7:5)}]);
   };
   const relax=(p,passes)=>{
     let a=p.slice();
@@ -1667,6 +1683,19 @@ function inkOn(box,id,parent){
     for(let h=0;h<2&&a.length>=12;h++){
       const n=a.length,e1x=a[n-3]-a[n-6],e1y=a[n-2]-a[n-5],e2x=a[n-6]-a[n-9],e2y=a[n-5]-a[n-8];
       if(e1x*e2x+e1y*e2y<0)a.splice(n-3,3);else break}
+    const flip=q=>{const o=[];for(let i=q.length/3-1;i>=0;i--)o.push(q[i*3],q[i*3+1],q[i*3+2]);return o};
+    const trim=q=>{
+      const m=q.length/3;if(m<8)return q;
+      const L=[0];for(let i=1;i<m;i++)L.push(L[i-1]+Math.hypot(q[i*3]-q[i*3-3],q[i*3+1]-q[i*3-2]));
+      if(L[m-1]<60)return q;
+      let j=1;while(j<m-1&&L[j]<22)j++;let j2=j;while(j2<m-1&&L[j2]<L[j]+20)j2++;
+      const dx=q[j2*3]-q[j*3],dy=q[j2*3+1]-q[j*3+1],dl=Math.hypot(dx,dy);if(dl<4)return q;
+      let cut=0;
+      for(let i=0;i<j;i++){const ax=q[i*3+3]-q[i*3],ay=q[i*3+4]-q[i*3+1],al=Math.hypot(ax,ay);
+        if(al>.01&&(ax*dx+ay*dy)/(al*dl)<.5)cut=i+1}
+      return cut?q.slice(cut*3):q};
+    a=flip(trim(flip(trim(a))));
+
     for(let it=0;it<passes;it++){const b=a.slice(),m=a.length/3;
       for(let i=1;i<m-1;i++){for(let c=0;c<3;c++){const v=(a[(i-1)*3+c]+2*a[i*3+c]+a[(i+1)*3+c])/4;b[i*3+c]=Math.round(v*10)/10}}
       a=b}
@@ -1674,6 +1703,7 @@ function inkOn(box,id,parent){
   cv.onpointerup=cv.onpointercancel=()=>{
     if(live&&rawLast&&live.p.length>=3){const n=live.p.length;if(Math.hypot(rawLast[0]-live.p[n-3],rawLast[1]-live.p[n-2])>.7)live.p.push(rawLast[0],rawLast[1],live.p[n-1]);live.p=relax(live.p,live.t==='pc'?7:5)}
     rawLast=null;edgeT=0;
+    if(DBGF()&&dlog.length){let d=document.getElementById('dbgbox');if(!d){d=document.createElement('pre');d.id='dbgbox';d.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;background:#000c;color:#fff;font:11px/1.3 monospace;padding:6px;border-radius:8px;max-width:90vw;white-space:pre-wrap';document.body.append(d)}d.textContent=dlog.map(x=>x.join(' ')).join('\n')+'\n저장된 점 '+(live?live.p.length/3:0)+'개, 처음: '+(live?live.p.slice(0,12).join(' '):'')+'\n--- 끝 ---\n'+tail.map(x=>x.join(' ')).join('\n')}
     if(live){const old=get();if(commit([...old,live])){undo.push([id,old,commit]);redo.length=0}live=null;paint(cv,get())}
     if(ebase){if(get()!==ebase){undo.push([id,ebase,commit]);redo.length=0}ebase=null;lastE=null;paint(cv,get())}
     inking=false; syncUR();
@@ -1716,8 +1746,9 @@ function penPalette(){
   ci.onchange=()=>{const c=ci.value;setPenColors([c,...penColors().filter(x=>x!==c)].slice(0,12));pen.color=c;study()};
   add.append(ci); out.push(add); return out;
 }
+let inkSig='';
 function study(){
-  const note=current, on=notes[note].cat==='study';
+  const note=current, on=notes[note].cat==='study'||notes[note].cat==='memo';
   $('inkbar').hidden=!on; $('pages').hidden=!on;
   const old=$('textwrap').querySelector('canvas.ink'); if(old)old.hidden=!on;
   $('sheet').classList.toggle('penon',on&&pen.on); $('sheet').classList.toggle('finger',pen.finger);
@@ -1725,6 +1756,8 @@ function study(){
   if(!inking)$('sheet').style.setProperty('--wx',on?(notes[note+'_ink']?.wx||1):1);
   if(!on||inking)return;
   const toggle=(label,active,fn)=>{const b=btn(label,()=>{fn();study()});b.setAttribute('aria-pressed',active);return b};
+  const isig=JSON.stringify([note,pen.on,pen.tool,pen.emode,pen.finger,pen.color,pen.sz[pen.tool],penColors(),notes[note+'_ink']?.wx||1,undo.length,redo.length]);
+  if(isig!==inkSig||!$('inkbar').children.length){inkSig=isig;
   $('inkbar').replaceChildren(
     btn('파일 열기',()=>$('docfile').click()),
     toggle('필기',pen.on,()=>{pen.on=!pen.on}),
@@ -1737,7 +1770,7 @@ function study(){
       icoBtn('M9 14 4 9l5-5|M4 9h10.5a5.5 5.5 0 0 1 0 11H11','되돌리기',!undo.length,()=>{const u=undo.pop();if(u){const cur=notes[u[0]]?.strokes||[];redo.push([u[0],cur,u[2]]);u[2](u[1]);study()}}),
       icoBtn('m15 14 5-5-5-5|M20 9H9.5a5.5 5.5 0 0 0 0 11H13','다시하기',!redo.length,()=>{const r=redo.pop();if(r){const cur=notes[r[0]]?.strokes||[];undo.push([r[0],cur,r[2]]);r[2](r[1]);study()}}),
       toggle('손가락 필기',pen.finger,()=>{pen.finger=!pen.finger})
-    ]:[]));
+    ]:[]));}
   const pages=episodes(note).filter(([,n])=>n.kind==='page'), sig=note+pages.map(p=>p[0]+(notes[p[1].bg]?1:0));
   if(sig!==pageSig){
     pageSig=sig;
