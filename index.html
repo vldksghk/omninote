@@ -2419,8 +2419,29 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
         if(r.status===403){let j={};try{j=await r.json()}catch(e){}const why=JSON.stringify(j).includes('accessNotConfigured')||JSON.stringify(j).includes('has not been used')?'api':'perm';throw {k:why}}
         return r;
       };
+      const find=async e=>{
+        const seen={},out=[],add=l=>{for(const x of l)if(x.status!=='cancelled'&&!seen[x.id]){seen[x.id]=1;out.push(x)}};
+        let r=await call('GET','?privateExtensionProperty='+encodeURIComponent('omninote='+e.id)+'&maxResults=100&showDeleted=false');
+        if(r.ok)add((await r.json()).items||[]);
+        const bs=body(e).start,t0=new Date(e.start+'T00:00').getTime()-864e5,t1=new Date(e.end+'T00:00').getTime()+3*864e5;
+        r=await call('GET','?q='+encodeURIComponent(e.title)+'&timeMin='+encodeURIComponent(new Date(t0).toISOString())+'&timeMax='+encodeURIComponent(new Date(t1).toISOString())+'&maxResults=100&showDeleted=false');
+        if(r.ok)add(((await r.json()).items||[]).filter(x=>x.summary===e.title&&x.start&&(bs.date?x.start.date===bs.date:(x.start.dateTime||'').slice(0,19)===bs.dateTime)));
+        return out;
+      };
+      const kill=async items=>{for(const x of items){const r=await call('DELETE','/'+x.id);if(!r.ok&&r.status!==404&&r.status!==410)throw {k:'http',s:r.status,t:''}}};
+      if(ls('omninote.gdedup2')!=='1'){
+        for(const e of ev){
+          const items=await find(e); if(!items.length)continue;
+          const rec0=m[e.id], keep=items.find(x=>rec0&&x.id===rec0.g)||items[0];
+          await kill(items.filter(x=>x.id!==keep.id));
+          m[e.id]={g:keep.id,h:(rec0&&rec0.g===keep.id)?rec0.h:''};setMap(m);
+        }
+        ls('omninote.gdedup2','1');
+      }
       for(const e of ev){
-        const cur=hash(e),rec=m[e.id]; if(rec&&rec.h===cur)continue;
+        const cur=hash(e);let rec=m[e.id]; if(rec&&rec.h===cur)continue;
+        if(!rec){const items=await find(e);if(items.length){await kill(items.slice(1));rec=m[e.id]={g:items[0].id,h:''};setMap(m)}}
+        if(rec&&rec.h===cur)continue;
         let r=rec?await call('PATCH','/'+rec.g,body(e)):await call('POST','',body(e));
         if(rec&&(r.status===404||r.status===410))r=await call('POST','',body(e));
         if(!r.ok){let t='';try{t=(await r.text()).slice(0,140)}catch(e){}throw {k:'http',s:r.status,t}}
