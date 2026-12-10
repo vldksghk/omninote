@@ -20,7 +20,7 @@ const uid=L('omninote.uid')||'',me=L('omninote.me')||'',on=!!(uid&&me);
 window.__me=on?me:'';window.__uid=on?uid:'0';window.__KEY=on?'omninote.user'+uid:'omninote.guest';
 if(on)try{const g=localStorage.getItem('omninote.guest');if(g){const k='omninote.user'+uid,u=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({...JSON.parse(g),...u}));localStorage.removeItem('omninote.guest')}}catch(e){}
 const O=window.__omni={groups:[],onGroups:null,
-  err:e=>({'auth/popup-closed-by-user':'로그인 창이 닫혔어요.','auth/cancelled-popup-request':'로그인 창이 닫혔어요.','auth/popup-blocked':'팝업이 막혀 있어요. 팝업을 허용해 주세요.','auth/unauthorized-domain':'이 주소가 아직 Firebase에 등록되지 않았어요. (Authentication → 설정 → 승인된 도메인)','auth/network-request-failed':'인터넷 연결을 확인해 주세요.'}[e&&e.code]||(e&&e.message)||'문제가 생겼어요.'),
+  err:e=>({'auth/popup-closed-by-user':'로그인 창이 닫혔어요.','auth/cancelled-popup-request':'로그인 창이 닫혔어요.','auth/popup-blocked':'팝업이 막혀 있어요. 팝업을 허용해 주세요.','auth/unauthorized-domain':'이 주소가 아직 Firebase에 등록되지 않았어요. (Authentication → 설정 → 승인된 도메인)','auth/network-request-failed':'인터넷 연결을 확인해 주세요.'}[e&&e.code]||((e&&e.code?e.code+' · ':'')+(e&&e.message||'문제가 생겼어요.'))),
   login:async()=>{throw Error('인터넷 연결이 필요해요.')},logout:async()=>{},createGroup:async()=>{},addMember:async()=>{},leave:async()=>{}};
 const FB=window.firebase;
 if(!FB||!FB.initializeApp)return;
@@ -38,9 +38,11 @@ async function ensureHandle(u){
 }
 const finish=async u=>{const h=await ensureHandle(u);localStorage.setItem('omninote.uid',u.uid);localStorage.setItem('omninote.me',h);location.reload()};
 try{auth.getRedirectResult().then(r=>{if(r&&r.user)return finish(r.user)}).catch(()=>{})}catch(e){}
-O.login=()=>auth.signInWithPopup(new FB.auth.GoogleAuthProvider()).then(r=>finish(r.user)).catch(e=>{
+let inflight=0;
+if(!on)auth.onAuthStateChanged(u=>{if(u&&!inflight){inflight=1;finish(u).catch(()=>{inflight=0})}});
+O.login=()=>{inflight=1;return auth.signInWithPopup(new FB.auth.GoogleAuthProvider()).then(r=>finish(r.user)).catch(e=>{
   if(e&&e.code==='auth/popup-blocked'){return auth.signInWithRedirect(new FB.auth.GoogleAuthProvider())}
-  throw e});
+  inflight=0;throw e})};
 O.logout=async()=>{try{await auth.signOut()}catch(e){}try{localStorage.removeItem('omninote.user'+uid);localStorage.removeItem('omninote.uid');localStorage.removeItem('omninote.me')}catch(e){}location.reload()};
 if(!on)return;
 auth.onAuthStateChanged(u=>{if(!u||u.uid!==uid){try{localStorage.removeItem('omninote.uid');localStorage.removeItem('omninote.me')}catch(e){}location.reload();return}start()});
