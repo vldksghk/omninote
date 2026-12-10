@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="OmniNote">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>try{if(localStorage.getItem('omninote.pin'))document.documentElement.dataset.locked='1'}catch(e){}</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -40,9 +41,16 @@ const finish=async u=>{const h=await ensureHandle(u);localStorage.setItem('omnin
 try{auth.getRedirectResult().then(r=>{if(r&&r.user)return finish(r.user)}).catch(()=>{})}catch(e){}
 let inflight=0;
 if(!on)auth.onAuthStateChanged(u=>{if(u&&!inflight){inflight=1;finish(u).catch(()=>{inflight=0})}});
-O.login=()=>{inflight=1;return auth.signInWithPopup(new FB.auth.GoogleAuthProvider()).then(r=>finish(r.user)).catch(e=>{
-  if(e&&e.code==='auth/popup-blocked'){return auth.signInWithRedirect(new FB.auth.GoogleAuthProvider())}
-  inflight=0;throw e})};
+const CID='620178358430-5ath7s8ln0kcqm1t8e34rkaiuocr2dno.apps.googleusercontent.com';
+O.token=(scope,hint)=>new Promise((res,rej)=>{
+  const G=window.google&&window.google.accounts&&window.google.accounts.oauth2;
+  if(!G)return rej(Object.assign(Error('구글 로그인 도구를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'),{code:'gis-missing'}));
+  const c=G.initTokenClient({client_id:CID,scope,login_hint:hint||undefined,prompt:'',
+    callback:r=>r&&r.access_token?res(r.access_token):rej(Object.assign(Error(r&&(r.error_description||r.error)||'no token'),{code:'gis/'+(r&&r.error||'none')})),
+    error_callback:e=>rej(Object.assign(Error(e&&e.type==='popup_failed_to_open'?'팝업이 막혀 있어요.':e&&e.type==='popup_closed'?'로그인 창이 닫혔어요.':'로그인에 실패했어요.'),{code:'gis/'+(e&&e.type||'err')}))});
+  c.requestAccessToken();
+});
+O.login=()=>{inflight=1;return O.token('openid email profile').then(t=>auth.signInWithCredential(FB.auth.GoogleAuthProvider.credential(null,t))).then(r=>finish(r.user)).catch(e=>{inflight=0;throw e})};
 O.logout=async()=>{try{await auth.signOut()}catch(e){}try{localStorage.removeItem('omninote.user'+uid);localStorage.removeItem('omninote.uid');localStorage.removeItem('omninote.me')}catch(e){}location.reload()};
 if(!on)return;
 auth.onAuthStateChanged(u=>{if(!u||u.uid!==uid){try{localStorage.removeItem('omninote.uid');localStorage.removeItem('omninote.me')}catch(e){}location.reload();return}start()});
@@ -2177,8 +2185,9 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
     if(!fb||!fb.auth){toast('이 화면(미리보기)에서는 로그인을 쓸 수 없어요. 웹 주소로 열어서 써 주세요.');return false}
     if(!u){toast('먼저 구글로 로그인해 주세요. (달력 설정 안의 로그인 버튼)');return false}
     try{
-      const pr=new fb.auth.GoogleAuthProvider();pr.addScope(SC);
-      const r=await u.reauthenticateWithPopup(pr), t=r&&r.credential&&r.credential.accessToken;
+      let t;
+      if(window.__omni&&window.__omni.token)t=await window.__omni.token(SC,u.email);
+      else{const pr=new fb.auth.GoogleAuthProvider();pr.addScope(SC);const r=await u.reauthenticateWithPopup(pr);t=r&&r.credential&&r.credential.accessToken}
       if(!t)throw new Error('no token');
       setTok({t,exp:Date.now()+3500e3});ls(GK,'1');return true;
     }catch(e){
