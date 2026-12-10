@@ -36,10 +36,11 @@ async function ensureHandle(u){
   }
   throw Error('아이디를 만들지 못했어요.');
 }
-O.login=()=>auth.signInWithPopup(new FB.auth.GoogleAuthProvider()).then(async r=>{
-  const h=await ensureHandle(r.user);
-  localStorage.setItem('omninote.uid',r.user.uid);localStorage.setItem('omninote.me',h);location.reload();
-});
+const finish=async u=>{const h=await ensureHandle(u);localStorage.setItem('omninote.uid',u.uid);localStorage.setItem('omninote.me',h);location.reload()};
+try{auth.getRedirectResult().then(r=>{if(r&&r.user)return finish(r.user)}).catch(()=>{})}catch(e){}
+O.login=()=>auth.signInWithPopup(new FB.auth.GoogleAuthProvider()).then(r=>finish(r.user)).catch(e=>{
+  if(e&&e.code==='auth/popup-blocked'){return auth.signInWithRedirect(new FB.auth.GoogleAuthProvider())}
+  throw e});
 O.logout=async()=>{try{await auth.signOut()}catch(e){}try{localStorage.removeItem('omninote.user'+uid);localStorage.removeItem('omninote.uid');localStorage.removeItem('omninote.me')}catch(e){}location.reload()};
 if(!on)return;
 auth.onAuthStateChanged(u=>{if(!u||u.uid!==uid){try{localStorage.removeItem('omninote.uid');localStorage.removeItem('omninote.me')}catch(e){}location.reload();return}start()});
