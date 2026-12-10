@@ -560,7 +560,7 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
-#where::after,#state::after{content:" · v28"}
+#where::after,#state::after{content:" · v29"}
 #where{cursor:pointer}
 </style>
 </head>
@@ -2431,7 +2431,10 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
   const tz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return 'Asia/Seoul'}};
   function body(e){
     const b={summary:e.title,extendedProperties:{private:{omninote:e.id}}};
-    const al=e.alarm!==undefined&&e.alarm!==''?+e.alarm:null, time=e.time||(al!==null?'09:00':'');
+    const al=e.alarm!==undefined&&e.alarm!==''?+e.alarm:null;
+    const pt=t=>{const m=String(t||'').match(/(\d{1,2})\s*[:시]\s*(\d{1,2})?/);if(!m)return '';let h=+m[1],mi=+(m[2]||0);const x=String(t);if(/pm|오후/i.test(x)&&h<12)h+=12;if(/am|오전/i.test(x)&&h===12)h=0;if(h>23||mi>59)return '';return p2(h)+':'+p2(mi)};
+    let time=pt(e.time)||(al!==null?'09:00':'');
+    const st0=time?new Date(e.start+'T'+time):null; if(st0&&isNaN(st0))time='';
     if(time){
       const st=new Date(e.start+'T'+time), en=new Date(e.end+'T'+time); en.setMinutes(en.getMinutes()+60);
       b.start={dateTime:loc(st),timeZone:tz()};b.end={dateTime:loc(en),timeZone:tz()};
@@ -2489,20 +2492,24 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
         }
         ls('omninote.gdedup2','1');
       }
+      const bad=[];
       for(const e of ev){
         const cur=hash(e);let rec=m[e.id]; if(rec&&rec.h===cur)continue;
         if(!rec){const items=await find(e);if(items.length){await kill(items.slice(1));rec=m[e.id]={g:items[0].id,h:''};setMap(m)}}
         if(rec&&rec.h===cur)continue;
         let r=rec?await call('PATCH','/'+rec.g,body(e)):await call('POST','',body(e));
         if(rec&&(r.status===404||r.status===410))r=await call('POST','',body(e));
-        if(!r.ok){let t='';try{t=(await r.text()).slice(0,140)}catch(e){}throw {k:'http',s:r.status,t}}
+        if(!r.ok){
+          if(r.status===400){bad.push(e.title||'(제목 없음)');continue}
+          let t='';try{t=(await r.text()).slice(0,140)}catch(e){}throw {k:'http',s:r.status,t}}
         const j=await r.json();m[e.id]={g:j.id,h:cur};setMap(m);
       }
       for(const id of Object.keys(m))if(!ev.some(e=>e.id===id)){
         const r=await call('DELETE','/'+m[id].g);
         if(r.ok||r.status===404||r.status===410){delete m[id];setMap(m)}else throw {k:'http',s:r.status,t:''};
       }
-      setLast('성공');if(interactive)toast('구글 캘린더에 반영했어요.');
+      if(bad.length){setLast('일부만 반영 · 시간이 이상해서 건너뜀: '+bad.join(', '));if(interactive)toast('일정 '+bad.length+'개는 시간이 이상해서 건너뛰었어요.')}
+      else{setLast('성공');if(interactive)toast('구글 캘린더에 반영했어요.')}
     }catch(x){
       setLast('실패 '+(x&&x.k||'')+(x&&x.s?' '+x.s:'')+(x&&x.t?' '+x.t:''));
       if(x&&x.k==='expired')toast('구글 연결이 만료됐어요. 설정의 구글 캘린더 버튼을 눌러 다시 반영해 주세요.');
