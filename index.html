@@ -560,7 +560,7 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
-#where::after,#state::after{content:" · v30"}
+#where::after,#state::after{content:" · v32"}
 #where{cursor:pointer}
 </style>
 </head>
@@ -2502,6 +2502,7 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
         if(rec&&rec.h===cur)continue;
         let r=rec?await call('PATCH','/'+rec.g,body(e)):await call('POST','',body(e));
         if(rec&&(r.status===404||r.status===410))r=await call('POST','',body(e));
+        if(rec&&r.status===400){await call('DELETE','/'+rec.g);r=await call('POST','',body(e))}
         if(!r.ok){
           if(r.status===400){bad.push((e.title||'(제목 없음)')+' ['+e.start+' '+(e.time||'종일')+' ~ '+e.end+']');continue}
           let t='';try{t=(await r.text()).slice(0,140)}catch(e){}throw {k:'http',s:r.status,t}}
@@ -2526,6 +2527,7 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
     if(pendingN()||!tokOk())await sync(true);else toast('구글 캘린더와 연결돼 있어요. 일정을 추가·수정하면 자동으로 반영돼요.');
   });
   const ub=mk('구글 캘린더 연결 해제',()=>{ls(GK,null);ls(MK,null);setTok(null);paintG();toast('연결을 해제했어요. 이미 만든 구글 일정은 그대로 남아요.')});
+  const rb=mk('구글에 전부 다시 보내기',()=>{ls(MK,null);paintG();sync(true)});
   const stl=document.createElement('div');stl.className='minfo';stl.style.cssText='flex-basis:100%;width:100%;font-size:12px;opacity:.75;padding:2px 6px;word-break:break-all';
   function paintG(){
     const l=linked(),n=l?pendingN():0;
@@ -2533,6 +2535,7 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
     stl.textContent=l?('앱 일정 '+own().length+'개 · 구글에 보낸 것 '+Object.keys(map()).length+'개 · 마지막: '+(ls(LK)||'아직 없음')+(tokOk()?'':' · 연결 만료(눌러서 다시 연결)')):'';
     if(gb.parentNode&&stl.parentNode!==gb.parentNode)gb.parentNode.append(stl);
     ub.hidden=!l;gb.hidden=ub.hidden&&!(window.firebase&&window.firebase.auth);if(gb.hidden)ub.hidden=true;
+    rb.hidden=ub.hidden;
   }
   paintG();
   const _save=window.save;
