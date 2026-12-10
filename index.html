@@ -2206,6 +2206,8 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
       toast(/popup-closed|cancelled/.test(e&&e.code||'')?'연결을 취소했어요.':'구글 연결에 실패했어요. ('+(e&&e.code||e&&e.message||'오류')+')');return false;
     }
   }
+  const LK='omninote.glast';
+  const setLast=s=>{const d=new Date();ls(LK,p2(d.getHours())+':'+p2(d.getMinutes())+' '+s);paintG()};
   let busy=false;
   async function sync(interactive){
     if(!linked()||busy)return; busy=true;
@@ -2222,15 +2224,16 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
         const cur=hash(e),rec=m[e.id]; if(rec&&rec.h===cur)continue;
         let r=rec?await call('PATCH','/'+rec.g,body(e)):await call('POST','',body(e));
         if(rec&&(r.status===404||r.status===410))r=await call('POST','',body(e));
-        if(!r.ok)throw {k:'http',s:r.status};
+        if(!r.ok){let t='';try{t=(await r.text()).slice(0,140)}catch(e){}throw {k:'http',s:r.status,t}}
         const j=await r.json();m[e.id]={g:j.id,h:cur};setMap(m);
       }
       for(const id of Object.keys(m))if(!ev.some(e=>e.id===id)){
         const r=await call('DELETE','/'+m[id].g);
-        if(r.ok||r.status===404||r.status===410){delete m[id];setMap(m)}else throw {k:'http',s:r.status};
+        if(r.ok||r.status===404||r.status===410){delete m[id];setMap(m)}else throw {k:'http',s:r.status,t:''};
       }
-      if(interactive)toast('구글 캘린더에 반영했어요.');
+      setLast('성공');if(interactive)toast('구글 캘린더에 반영했어요.');
     }catch(x){
+      setLast('실패 '+(x&&x.k||'')+(x&&x.s?' '+x.s:'')+(x&&x.t?' '+x.t:''));
       if(x&&x.k==='expired')toast('구글 연결이 만료됐어요. 설정의 구글 캘린더 버튼을 눌러 다시 반영해 주세요.');
       else if(x&&x.k==='api')toast('구글 클라우드에서 Google Calendar API를 켜야 해요.');
       else if(x&&x.k==='perm')toast('캘린더 권한이 없어요. 연결을 해제하고 다시 연결해 주세요.');
@@ -2242,9 +2245,12 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
     if(pendingN()||!tokOk())await sync(true);else toast('구글 캘린더와 연결돼 있어요. 일정을 추가·수정하면 자동으로 반영돼요.');
   });
   const ub=mk('구글 캘린더 연결 해제',()=>{ls(GK,null);ls(MK,null);setTok(null);paintG();toast('연결을 해제했어요. 이미 만든 구글 일정은 그대로 남아요.')});
+  const stl=document.createElement('div');stl.className='minfo';stl.style.cssText='flex-basis:100%;width:100%;font-size:12px;opacity:.75;padding:2px 6px;word-break:break-all';
   function paintG(){
     const l=linked(),n=l?pendingN():0;
     gb.textContent=!l?'구글 캘린더 연결':(n?'구글 캘린더: 반영 대기 '+n+'개 (눌러서 반영)':'구글 캘린더: 연결됨');
+    stl.textContent=l?('앱 일정 '+own().length+'개 · 구글에 보낸 것 '+Object.keys(map()).length+'개 · 마지막: '+(ls(LK)||'아직 없음')+(tokOk()?'':' · 연결 만료(눌러서 다시 연결)')):'';
+    if(gb.parentNode&&stl.parentNode!==gb.parentNode)gb.parentNode.append(stl);
     ub.hidden=!l;gb.hidden=ub.hidden&&!(window.firebase&&window.firebase.auth);if(gb.hidden)ub.hidden=true;
   }
   paintG();
