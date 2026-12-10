@@ -57,9 +57,10 @@ O.token=(scope,hint,state)=>new Promise((res,rej)=>{
 try{if(/access_token=/.test(location.hash)){
   const hp=new URLSearchParams(location.hash.slice(1)),tk=hp.get('access_token'),st=hp.get('state');
   history.replaceState(null,'',location.pathname+location.search);
-  const say=m=>setTimeout(()=>{try{window.toast&&window.toast(m)}catch(e){}},1200);
+  const say=m=>{const add=()=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;bottom:16px;z-index:99999;background:#222;color:#fff;padding:12px 14px;border-radius:12px;font:14px/1.4 sans-serif;word-break:break-all';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),20000)};document.body?add():addEventListener('DOMContentLoaded',add)};
+  say('구글 로그인 확인 중…');
   if(st==='cal'){try{sessionStorage.setItem('omninote.gtok',JSON.stringify({t:tk,exp:Date.now()+3500e3}));localStorage.setItem('omninote.gcal','1')}catch(e){}say('구글 캘린더에 연결됐어요. 다시 눌러 반영해 주세요.')}
-  else{inflight=1;auth.signInWithCredential(FB.auth.GoogleAuthProvider.credential(null,tk)).then(r=>finish(r.user)).catch(e=>{inflight=0;say(O.err(e))})}
+  else{inflight=1;auth.signInWithCredential(FB.auth.GoogleAuthProvider.credential(null,tk)).then(r=>{say('로그인 성공. 계정 만드는 중…');return finish(r.user)}).catch(e=>{inflight=0;say('로그인 실패: '+O.err(e))})}
 }}catch(e){}
 O.login=()=>{inflight=1;return O.token('openid email profile').then(t=>auth.signInWithCredential(FB.auth.GoogleAuthProvider.credential(null,t))).then(r=>finish(r.user)).catch(e=>{inflight=0;throw e})};
 O.logout=async()=>{try{await auth.signOut()}catch(e){}try{localStorage.removeItem('omninote.user'+uid);localStorage.removeItem('omninote.uid');localStorage.removeItem('omninote.me')}catch(e){}location.reload()};
