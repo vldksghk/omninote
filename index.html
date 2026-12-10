@@ -559,6 +559,7 @@ body.picking #themebtn{display:none}
 .tthumbs img.on{border-color:var(--ink)}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
+.biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
 </style>
 </head>
 <aside>
@@ -588,7 +589,7 @@ body.picking #themebtn{display:none}
   <div class="bar" id="org"><input id="folder" list="folderlist" placeholder="폴더" aria-label="폴더"><datalist id="folderlist"></datalist><input id="tags" placeholder="#태그" aria-label="태그"></div>
   </div>
   <div class="bar" id="eps"></div>
-  <p id="empty" class="meta">왼쪽에서 노트를 고르거나 새 노트를 만드세요.</p>
+  <div id="empty" class="meta"><svg class="biglogo" viewBox="0 0 60 60" width="64" style="margin-bottom:6px" aria-hidden="true"><circle cx="30" cy="30" r="20" fill="none" stroke="currentColor" stroke-width="6.8"/><circle cx="20" cy="31" r="1.9" fill="currentColor"/><circle cx="39.5" cy="26.8" r="1.9" fill="currentColor"/><path d="M27.8 29.8 Q31 33 34.2 29.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="46.3" cy="13.7" r="3.7" fill="currentColor" fill-opacity=".5"/></svg><svg class="biglogo" viewBox="0 0 300 240" width="260" aria-hidden="true"><g stroke="currentColor" stroke-opacity=".13" stroke-width="1" fill="none"><path d="M0 0V240"/><path d="M30 0V240"/><path d="M60 0V240"/><path d="M90 0V240"/><path d="M120 0V240"/><path d="M150 0V240"/><path d="M180 0V240"/><path d="M210 0V240"/><path d="M240 0V240"/><path d="M270 0V240"/><path d="M300 0V240"/><path d="M0 0H300"/><path d="M0 30H300"/><path d="M0 60H300"/><path d="M0 90H300"/><path d="M0 120H300"/><path d="M0 150H300"/><path d="M0 180H300"/><path d="M0 210H300"/><path d="M0 240H300"/></g><text x="30" y="112" font-family="Inter,-apple-system,sans-serif" font-weight="600" font-size="84" letter-spacing="-3" fill="currentColor">omni</text><rect x="34" y="124" width="150" height="5" rx="2.5" fill="currentColor" fill-opacity=".45"/><rect x="226" y="44" width="7" height="82" rx="3.5" fill="currentColor" fill-opacity=".45"/><text x="90" y="205" font-family="Inter,-apple-system,sans-serif" font-weight="400" font-size="84" letter-spacing="-3" fill="currentColor" fill-opacity=".8">note</text></svg><p style="margin:10px 0 0">왼쪽에서 노트를 고르거나 새 노트를 만드세요.</p></div>
   <div class="bar" id="tools"></div>
   <div class="bar" id="moods"></div>
   <div class="bar" id="stbar"></div>
