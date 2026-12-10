@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>OmniNote</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e9e9e7">
@@ -101,7 +101,7 @@ O.leave=async gid=>{await fs.doc('groups/'+gid).update({members:FV.arrayRemove(u
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#19191b;--paper:#222224;--ink:#e4e4e1;--sub:#98989b;--line:#36363a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#19191b;--paper:#222224;--ink:#e4e4e1;--sub:#98989b;--line:#36363a;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex}
 button,input,select,textarea{font:inherit;color:inherit}
 button,select{background:none;border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
@@ -139,6 +139,9 @@ input[type=color]{width:36px;height:32px;border:0;background:none;padding:0}
 .chip{display:inline-block;width:16px;height:16px;margin-left:7px;vertical-align:-3px;border:1px solid var(--line);border-radius:2px}
 .pal{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:none;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
 .pal input[type=color]{width:28px;height:28px}
+.pal[data-kind=snip]{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px;margin-top:4px;white-space:nowrap;border-radius:14px}
+.pal[data-kind=snip]>*{flex:none}
+.pal[data-kind=snip]>input{flex:1}
 #moods button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #moods input{width:90px;background:none;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
 .st{position:absolute;line-height:1;cursor:move;touch-action:none;user-select:none}
@@ -349,11 +352,10 @@ main:not(.decor) #stbar{display:none}
 /* ===== 도구 모음 정리 ===== */
 .sep{flex:none;width:1px;height:20px;background:var(--line);margin:0 6px;align-self:center}
 #tools button{padding:6px 11px;min-width:36px}
-#tools .plus{background:var(--paper);font-weight:700;font-size:16px}
+#tools .plus{background:var(--paper);font-weight:700;font-size:16px;position:sticky;left:0;z-index:2;padding:6px 12px}
 #tools.arranging .sep,#tools.arranging .plus{display:none}
-#extra{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;padding:10px;margin-top:8px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--soft);animation:drop .3s cubic-bezier(.22,1,.36,1)}
-#extra button{text-align:left;border-color:transparent;background:var(--bg);border-radius:12px;padding:9px 12px}
-#extra button:hover{background:color-mix(in srgb,var(--bg) 85%,var(--ink))}
+#tools:not(.set2):not(.arranging) .setB{display:none}
+#tools.set2:not(.arranging)>:not(.setB):not(.plus){display:none}
 #goalbox{padding:4px 0}
 </style>
 <style id="paper">
@@ -438,7 +440,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:30px!important;poin
   #list button:active{transform:scale(.975);transition-duration:.12s,.3s,.3s,.3s}
   #sheetmenu{animation:fade .3s var(--e-out)}
   #sheetmenu>div{animation:rise .5s var(--e-spring)}
-  #menu,.pal,#vers,#rpanel,#extra{animation:drop .6s var(--e-spring)}
+  #menu,.pal,#vers,#rpanel{animation:drop .6s var(--e-spring)}
   #cal{animation:side .75s var(--e-sheet)}
   #reader{animation:fade .55s var(--e-out)}
   #toasts div{animation:rise .75s var(--e-spring)}
@@ -560,7 +562,7 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
-#where::after,#state::after{content:" · v32"}
+#where::after,#state::after{content:" · v35"}
 #where{cursor:pointer}
 </style>
 </head>
@@ -1229,26 +1231,31 @@ function insert(t){
   if(!range||!$('body').contains(range.startContainer)){range=document.createRange();range.selectNodeContents($('body'));range.collapse(false)}
   exec('insertText',t);
 }
-function snippetPanel(){
-  ins.dataset.kind='snip'; ins.hidden=false;
-  const input=document.createElement('textarea'); input.rows=2; input.placeholder='자주 쓰는 문구'; input.setAttribute('aria-label','새 상용구');
-  input.style.cssText='width:100%;background:var(--bg);border:0;padding:8px 12px';
-  ins.replaceChildren(...snippets().map((t,i)=>{
-    const pair=document.createElement('span'), use=btn(t.length>18?t.slice(0,18)+'…':t,()=>insert(t),t);
-    pair.style.cssText='display:inline-flex';
-    const del=btn('×',()=>{
-      if(del.textContent==='×'){del.textContent='삭제';return}
-      saveSnippets(snippets().filter((_,k)=>k!==i));
-    },'상용구 삭제');
-    pair.append(use,del); return pair;
-  }),input,
-  btn('칸 추가',()=>{
-    const t=input.value||(range&&$('body').contains(range.startContainer)?range.toString():'');
-    if(!t.trim())return say('문구를 적거나 본문에서 선택해 주세요.');
-    saveSnippets([...snippets(),t.slice(0,2000)]);
-  }),btn('닫기',()=>{ins.hidden=true}));
+let snipMode='use';
+function snippetPanel(mode){
+  if(mode)snipMode=mode; ins.dataset.kind='snip'; ins.hidden=false;
+  const close=btn('닫기',()=>{ins.hidden=true;snipMode='use'});
+  if(snipMode==='add'){
+    const input=document.createElement('input'); input.type='text'; input.placeholder='자주 쓰는 문구'; input.setAttribute('aria-label','새 상용구');
+    input.value=range&&$('body').contains(range.startContainer)?range.toString():'';
+    input.style.cssText='flex:1;min-width:140px;background:var(--bg);border:0;padding:7px 12px;border-radius:12px';
+    ins.replaceChildren(input,btn('저장',()=>{
+      const t=input.value; if(!t.trim())return say('문구를 적어 주세요.');
+      snipMode='use'; saveSnippets([...snippets(),t.slice(0,2000)]);
+    }),btn('취소',()=>{snipMode='use';snippetPanel()}));
+    input.focus(); return;
+  }
+  const edit=snipMode==='edit', list=snippets();
+  const chips=list.map((t,i)=>{
+    const lab=t.replace(/\s+/g,' '), use=btn((edit?'× ':'')+(lab.length>14?lab.slice(0,14)+'…':lab),()=>{
+      if(edit){saveSnippets(list.filter((_,k)=>k!==i))}else insert(t);
+    },edit?'상용구 삭제':t);
+    if(edit)use.classList.add('danger'); return use;
+  });
+  ins.replaceChildren(btn('＋',()=>snippetPanel('add'),'새 상용구'),...chips,
+    ...(list.length?[btn(edit?'완료':'편집',()=>snippetPanel(edit?'use':'edit'))]:[]),close);
 }
-$('tools').children[0].after(btn('상용구',()=>{if(!ins.hidden&&ins.dataset.kind==='snip')ins.hidden=true;else snippetPanel()}));
+$('tools').children[0].after(btn('상용구',()=>{if(!ins.hidden&&ins.dataset.kind==='snip')ins.hidden=true;else snippetPanel('use')}));
 const blockNow=()=>{let n=range&&$('body').contains(range.startContainer)?range.startContainer:null;if(n?.nodeType===3)n=n.parentElement;const b=n?.closest('div,li,td');return b&&b!==$('body')&&$('body').contains(b)?b:null};
 $('tools').children[0].after(btn('체크리스트',()=>{
   if(!blockNow())exec('formatBlock','div');
@@ -2130,23 +2137,45 @@ renderList(); renderEditor();
 })();
 {
   const tools=$('tools'), by=t=>[...tools.children].find(e=>keyOf(e)===t);
-  const extra=document.createElement('div'); extra.id='extra'; extra.hidden=true; tools.after(extra);
-  const plus=btn('＋',()=>{ins.hidden=true;extra.hidden=!extra.hidden;plus.setAttribute('aria-expanded',!extra.hidden)},'더하기');
-  plus.className='plus'; plus.setAttribute('aria-expanded','false');
-  const quotes={'큰따옴표':'“ ”','작은따옴표':'‘ ’','말줄임표':'…'};
+  const plus=btn('›',()=>{
+    const on=tools.classList.toggle('set2'); plus.textContent=on?'‹':'›'; plus.setAttribute('aria-label',on?'앞 도구':'더 보기'); plus.title=plus.getAttribute('aria-label'); tools.scrollLeft=0;
+  },'더 보기');
+  plus.className='plus';
   for(const n of ['찾기','링크','체크리스트','상용구','큰따옴표','작은따옴표','말줄임표','사진','표','그래프','순서 편집']){
-    const el=by(n); if(!el)continue;
-    if(quotes[n])el.textContent=quotes[n]+'  '+n;
-    extra.append(el);
+    const el=by(n); if(el)el.classList.add('setB');
   }
-  extra.addEventListener('click',e=>{if(e.target.closest('button')){extra.hidden=true;plus.setAttribute('aria-expanded','false')}});
   const a=by('글자색'); if(a)a.firstChild.nodeValue='A';
   const h=by('형광펜'); if(h)h.firstChild.nodeValue='가';
   const u=by('• 목록'); if(u)u.textContent='•';
   const o=by('1. 목록'); if(o)o.textContent='1.';
   const sep=before=>{if(!before)return;const x=document.createElement('span');x.className='sep';before.before(x)};
   sep(by('굵게')); sep(by('글자색')); sep(by('왼쪽 정렬')); sep(by('• 목록'));
-  tools.append(plus);
+  tools.prepend(plus);
+}
+{
+  const vv=window.visualViewport, root=document.documentElement;
+  const fitVV=()=>{
+    if(!vv)return;
+    if(innerHeight-vv.height>120){root.style.height=document.body.style.height=vv.height+'px'; if(scrollY||vv.offsetTop)scrollTo(0,0)}
+    else{root.style.height=document.body.style.height=''}
+  };
+  const keep=()=>{
+    const s=getSelection(), b=$('body'), sh=$('sheet'); if(!s.rangeCount||!sh||!b.contains(s.anchorNode)||!s.isCollapsed)return;
+    const r=s.getRangeAt(0).cloneRange(); r.collapse(false);
+    let rc=r.getClientRects()[0];
+    if(!rc){const n=s.anchorNode.nodeType===3?s.anchorNode.parentElement:s.anchorNode; rc=n.getBoundingClientRect()}
+    if(!rc||(!rc.height&&!rc.top))return;
+    const sr=sh.getBoundingClientRect(), vb=vv?vv.offsetTop+vv.height:innerHeight;
+    const top=Math.max(sr.top,vv?vv.offsetTop:0), bot=Math.min(sr.bottom,vb), h=bot-top; if(h<80)return;
+    const lo=top+h*.12, hi=top+h*.62;
+    if(rc.bottom>hi)sh.scrollTop+=rc.bottom-(top+h*.5);
+    else if(rc.top<lo)sh.scrollTop-=lo+h*.2-rc.top;
+  };
+  let kt=0; const later=()=>{cancelAnimationFrame(kt);kt=requestAnimationFrame(keep)};
+  vv?.addEventListener('resize',()=>{fitVV();later()}); vv?.addEventListener('scroll',fitVV);
+  addEventListener('scroll',()=>{if(root.style.height&&(scrollY||scrollX))scrollTo(0,0)},{passive:true});
+  $('body').addEventListener('input',()=>{if(root.style.height&&scrollY)scrollTo(0,0)});
+  $('body').addEventListener('input',later); $('body').addEventListener('keyup',later); $('body').addEventListener('focus',()=>setTimeout(later,300));
 }
 $('stbtn').onclick=()=>{const m=document.querySelector('main');m.classList.toggle('decor');$('stbtn').setAttribute('aria-pressed',m.classList.contains('decor'))};
 {const f=[...$('calact').children].find(b=>b.textContent==='일정 파일');if(f)$('calextra').append(f)}
@@ -2528,6 +2557,18 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
   });
   const ub=mk('구글 캘린더 연결 해제',()=>{ls(GK,null);ls(MK,null);setTok(null);paintG();toast('연결을 해제했어요. 이미 만든 구글 일정은 그대로 남아요.')});
   const rb=mk('구글에 전부 다시 보내기',()=>{ls(MK,null);paintG();sync(true)});
+  const lb=mk('구글에 있는 일정 보기',async()=>{
+    if(!tokOk()){if(await auth()){}return}
+    try{
+      const t0=new Date(Date.now()-864e5).toISOString(),t1=new Date(Date.now()+90*864e5).toISOString();
+      const r=await fetch(API+'?singleEvents=true&orderBy=startTime&maxResults=60&timeMin='+encodeURIComponent(t0)+'&timeMax='+encodeURIComponent(t1),{headers:{Authorization:'Bearer '+tok.t}});
+      if(!r.ok){lst.textContent='불러오기 실패 '+r.status;return}
+      const j=await r.json(),it=(j.items||[]).filter(x=>x.status!=='cancelled');
+      const m=map();
+      lst.textContent='구글 기본 캘린더('+(j.summary||'')+')에 있는 앞으로 일정 '+it.length+'개\n'+it.map(x=>((x.start&&(x.start.date||(x.start.dateTime||'').slice(0,16).replace('T',' ')))||'?')+'  '+(x.summary||'(제목 없음)')+(x.extendedProperties&&x.extendedProperties.private&&x.extendedProperties.private.omninote?'  [OmniNote]':'')).join('\n')+'\n\n앱 일정: '+own().map(e=>e.title).join(', ');
+    }catch(x){lst.textContent='불러오기 실패'}
+  });
+  const lst=document.createElement('div');lst.className='minfo';lst.style.cssText='flex-basis:100%;width:100%;font-size:12px;opacity:.85;padding:2px 6px;white-space:pre-wrap;word-break:break-all';
   const stl=document.createElement('div');stl.className='minfo';stl.style.cssText='flex-basis:100%;width:100%;font-size:12px;opacity:.75;padding:2px 6px;word-break:break-all';
   function paintG(){
     const l=linked(),n=l?pendingN():0;
@@ -2535,7 +2576,7 @@ if(cfg())unlock();else delete document.documentElement.dataset.locked;
     stl.textContent=l?('앱 일정 '+own().length+'개 · 구글에 보낸 것 '+Object.keys(map()).length+'개 · 마지막: '+(ls(LK)||'아직 없음')+(tokOk()?'':' · 연결 만료(눌러서 다시 연결)')):'';
     if(gb.parentNode&&stl.parentNode!==gb.parentNode)gb.parentNode.append(stl);
     ub.hidden=!l;gb.hidden=ub.hidden&&!(window.firebase&&window.firebase.auth);if(gb.hidden)ub.hidden=true;
-    rb.hidden=ub.hidden;
+    rb.hidden=ub.hidden;lb.hidden=ub.hidden;if(gb.parentNode&&lst.parentNode!==gb.parentNode)gb.parentNode.append(lst);
   }
   paintG();
   const _save=window.save;
