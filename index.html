@@ -562,7 +562,7 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
-#where::after,#state::after{content:" · v35"}
+#where::after,#state::after{content:" · v36"}
 #where{cursor:pointer}
 </style>
 </head>
@@ -914,7 +914,8 @@ function renderEditor(){
   if(!on)$('menu').hidden=true;
   if(!on)return;
   for(const k of ['title','cat'])if($(k).value!==n[k])$(k).value=n[k];
-  const h=clean(html(n)); if($('body').innerHTML!==h)$('body').innerHTML=h;
+  const h=clean(html(n));
+  if($('body').innerHTML!==h&&!(document.activeElement===$('body')&&Date.now()-(window.__lastIn||0)<5000)){const st=$('sheet').scrollTop;$('body').innerHTML=h;$('sheet').scrollTop=st}
   $('body').style.fontSize=n.fsize?n.fsize+'pt':'';
   try{showSize(curPt())}catch(e){}
   count(); diary();
@@ -1010,7 +1011,7 @@ function put(change){
   if(new Blob([JSON.stringify(next)]).size>600000){$('state').textContent='노트 용량이 가득 찼어요. 사진을 줄여 주세요.';return false}
   notes[current]=next; save(current); return true;
 }
-function edited(){if(!put({body:$('body').innerHTML,rich:true}))document.execCommand('undo');count();renderList()}
+function edited(){window.__lastIn=Date.now();if(!put({body:$('body').innerHTML,rich:true}))document.execCommand('undo');count();renderList()}
 $('body').addEventListener('input',edited);
 $('body').addEventListener('paste',e=>{e.preventDefault();if(notes[current].cat==='diary'&&pasted(e,'note'))return;document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
 
@@ -2167,15 +2168,14 @@ renderList(); renderEditor();
     if(!rc||(!rc.height&&!rc.top))return;
     const sr=sh.getBoundingClientRect(), vb=vv?vv.offsetTop+vv.height:innerHeight;
     const top=Math.max(sr.top,vv?vv.offsetTop:0), bot=Math.min(sr.bottom,vb), h=bot-top; if(h<80)return;
-    const lo=top+h*.12, hi=top+h*.62;
-    if(rc.bottom>hi)sh.scrollTop+=rc.bottom-(top+h*.5);
-    else if(rc.top<lo)sh.scrollTop-=lo+h*.2-rc.top;
+    if(rc.bottom>bot-36)sh.scrollTop+=rc.bottom-(bot-36);
+    else if(rc.top<top+8)sh.scrollTop-=top+8-rc.top;
   };
   let kt=0; const later=()=>{cancelAnimationFrame(kt);kt=requestAnimationFrame(keep)};
   vv?.addEventListener('resize',()=>{fitVV();later()}); vv?.addEventListener('scroll',fitVV);
   addEventListener('scroll',()=>{if(root.style.height&&(scrollY||scrollX))scrollTo(0,0)},{passive:true});
   $('body').addEventListener('input',()=>{if(root.style.height&&scrollY)scrollTo(0,0)});
-  $('body').addEventListener('input',later); $('body').addEventListener('keyup',later); $('body').addEventListener('focus',()=>setTimeout(later,300));
+  $('body').addEventListener('input',later); $('body').addEventListener('focus',()=>setTimeout(later,300));
 }
 $('stbtn').onclick=()=>{const m=document.querySelector('main');m.classList.toggle('decor');$('stbtn').setAttribute('aria-pressed',m.classList.contains('decor'))};
 {const f=[...$('calact').children].find(b=>b.textContent==='일정 파일');if(f)$('calextra').append(f)}
