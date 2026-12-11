@@ -27,6 +27,7 @@ const FB=window.firebase;
 if(!FB||!FB.initializeApp)return;
 FB.initializeApp({"apiKey": "AIzaSyCRrrdmLnDnyZUFSsmhcKiMYvl0aSrfCyY", "authDomain": "omninote-1b03d.firebaseapp.com", "projectId": "omninote-1b03d", "storageBucket": "omninote-1b03d.firebasestorage.app", "messagingSenderId": "620178358430", "appId": "1:620178358430:web:7198e77f795fa8a65cbb8f"});
 const auth=FB.auth(),fs=FB.firestore(),FV=FB.firestore.FieldValue;
+try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 async function ensureHandle(u){
   const pr=await fs.doc('profiles/'+u.uid).get();if(pr.exists)return pr.data().handle;
   let base=(u.email||'user').split('@')[0].replace(/[^A-Za-z0-9가-힣_]/g,'').slice(0,16);if(base.length<2)base+='_u';
@@ -567,7 +568,7 @@ body.picking #themebtn{display:none}
 body.fs aside{display:none}
 body.fs #back{display:none}
 #fs{font-size:12.5px}
-#where::after,#state::after{content:" · v40"}
+#where::after,#state::after{content:" · v41"}
 #where{cursor:pointer}
 </style>
 </head>
