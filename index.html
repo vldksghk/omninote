@@ -562,7 +562,7 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
-#where::after,#state::after{content:" · v37"}
+#where::after,#state::after{content:" · v38"}
 #where{cursor:pointer}
 </style>
 </head>
@@ -893,19 +893,18 @@ function renderList(){
   }));
   if(!items.length)$('list').textContent=q?'검색 결과가 없어요.':'아직 노트가 없어요.';
 }
-function goalLine(){
-  const n=notes[current]; if(!n||n.cat!=='book')return;
-  const work=notes[n.parent||current]; if(!work?.goal)return;
-  const t=$('body').innerText.replace(/\n/g,''), len=[...(work.nospace?t.replace(/\s/g,''):t)].length;
-  const bar=document.createElement('progress'); bar.max=work.goal; bar.value=len; bar.style.cssText='display:block;width:100%;accent-color:var(--ink)';
-  $('count').querySelectorAll('div,progress').forEach(e=>e.remove());
-  const line=document.createElement('div'); line.textContent=`목표 ${work.goal}자(${work.nospace?'공백 제외':'공백 포함'}) 중 ${len}자, ${Math.floor(len/work.goal*100)}%`;
-  $('count').append(line,bar);
-}
 function count(){
-  setTimeout(goalLine);
-  const t=$('body').innerText.replace(/\n/g,'');
-  $('count').textContent=`공백 포함 ${[...t].length}자, 공백 제외 ${[...t.replace(/\s/g,'')].length}자`;
+  const c=$('count'), t=$('body').innerText.replace(/\n/g,'');
+  let sp=c.querySelector('.cnt'); if(!sp){c.textContent='';sp=document.createElement('span');sp.className='cnt';c.append(sp)}
+  const a=`공백 포함 ${[...t].length}자, 공백 제외 ${[...t.replace(/\s/g,'')].length}자`; if(sp.textContent!==a)sp.textContent=a;
+  const n=notes[current], work=n&&n.cat==='book'?notes[n.parent||current]:null;
+  let line=c.querySelector('div'), bar=c.querySelector('progress');
+  if(!work||!work.goal){line?.remove();bar?.remove();return}
+  const len=[...(work.nospace?t.replace(/\s/g,''):t)].length;
+  if(!line){line=document.createElement('div');c.append(line)}
+  if(!bar){bar=document.createElement('progress');bar.style.cssText='display:block;width:100%;accent-color:var(--ink)';c.append(bar)}
+  bar.max=work.goal; bar.value=len;
+  const g=`목표 ${work.goal}자(${work.nospace?'공백 제외':'공백 포함'}) 중 ${len}자, ${Math.floor(len/work.goal*100)}%`; if(line.textContent!==g)line.textContent=g;
 }
 function renderEditor(){
   const n=notes[current], on=n&&!n.deleted;
@@ -1422,7 +1421,7 @@ function eps(){
   const goal=document.createElement('input'), w=notes[work];
   goal.type='number'; goal.min=0; goal.step=500; goal.value=w.goal||''; goal.placeholder='회차 목표 글자'; goal.setAttribute('aria-label','회차 목표 글자 수');
   goal.style.cssText='width:130px;background:none;border:1px solid var(--line);border-radius:6px;padding:5px 8px';
-  goal.oninput=()=>{w.goal=Math.max(0,+goal.value||0);save(work);$('count').querySelectorAll('div,progress').forEach(e=>e.remove());goalLine()};
+  goal.oninput=()=>{w.goal=Math.max(0,+goal.value||0);save(work);count()};
   $('goalbox').replaceChildren(goal,btn(w.nospace?'기준: 공백 제외':'기준: 공백 포함',()=>{w.nospace=!w.nospace;save(work);count();eps()}));
 }
 let reading=null, picked=null;
