@@ -118,7 +118,7 @@ aside{width:290px;flex:none;display:flex;flex-direction:column;gap:10px;padding:
 #list button[aria-current="true"]{background:var(--paper)}
 #list b,#list small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #list small,.meta{color:var(--sub);font-size:12.5px}
-main{flex:1;display:flex;flex-direction:column;background:var(--paper);min-width:0;padding:14px max(18px,calc((100% - 720px)/2))}
+main{position:relative;flex:1;display:flex;flex-direction:column;background:var(--paper);min-width:0;padding:14px max(18px,calc((100% - 720px)/2))}
 #title{border:0;background:none;font-size:24px;font-weight:600;padding:14px 0 6px;width:100%}
 #body{min-height:60vh;line-height:1.85;padding:10px 0;outline:0;overflow-wrap:anywhere}
 #body:empty::before{content:'내용';color:var(--sub)}
@@ -562,7 +562,12 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
-#where::after,#state::after{content:" · v38"}
+#livecount{position:static;width:fit-content;align-self:flex-end;flex:none;margin:6px 2px 0;pointer-events:none;font-size:12px;padding:4px 11px;border-radius:999px;background:color-mix(in srgb,var(--ink) 78%,transparent);color:var(--paper);font-variant-numeric:tabular-nums;max-width:70%;white-space:nowrap}
+#livecount[hidden]{display:none}
+body.fs aside{display:none}
+body.fs #back{display:none}
+#fs{font-size:12.5px}
+#where::after,#state::after{content:" · v40"}
 #where{cursor:pointer}
 </style>
 </head>
@@ -584,7 +589,7 @@ body.picking #themebtn{display:none}
     <button id="back">목록</button>
     <select id="cat" aria-label="분류"></select><button id="stbtn" hidden aria-pressed="false">스티커</button>
     <span class="grow meta" id="state"></span>
-    <button id="more" aria-expanded="false" aria-label="더보기">⋯</button>
+    <button id="fs" aria-pressed="false" aria-label="전체화면">전체화면</button><button id="more" aria-expanded="false" aria-label="더보기">⋯</button>
   </div>
   <div id="menu" hidden>
   <div class="row"><button id="vbtn">이전 기록</button><button id="savebtn">저장</button><span hidden><button id="txt">TXT 저장</button><button id="pdf">PDF 저장</button></span><button id="pin">고정</button><span class="grow"></span><button id="del">삭제</button></div>
@@ -608,6 +613,7 @@ body.picking #themebtn{display:none}
     <div id="pages"></div>
     <div id="layer"></div>
   </div>
+  <div id="livecount" hidden></div>
   <input type="file" id="photo" accept="image/*" hidden>
   <input type="file" id="stphoto" accept="image/*" hidden>
 </main>
@@ -896,10 +902,12 @@ function renderList(){
 function count(){
   const c=$('count'), t=$('body').innerText.replace(/\n/g,'');
   let sp=c.querySelector('.cnt'); if(!sp){c.textContent='';sp=document.createElement('span');sp.className='cnt';c.append(sp)}
+  const lc=$('livecount'); if(lc){lc.hidden=$('sheet').hidden; lc.textContent=`공백 포함 ${[...t].length}자 · 제외 ${[...t.replace(/\s/g,'')].length}자`}
   const a=`공백 포함 ${[...t].length}자, 공백 제외 ${[...t.replace(/\s/g,'')].length}자`; if(sp.textContent!==a)sp.textContent=a;
   const n=notes[current], work=n&&n.cat==='book'?notes[n.parent||current]:null;
   let line=c.querySelector('div'), bar=c.querySelector('progress');
   if(!work||!work.goal){line?.remove();bar?.remove();return}
+  const L=[...(work.nospace?t.replace(/\s/g,''):t)].length; if(lc)lc.textContent=`${L} / ${work.goal}자 · ${Math.floor(L/work.goal*100)}%`;
   const len=[...(work.nospace?t.replace(/\s/g,''):t)].length;
   if(!line){line=document.createElement('div');c.append(line)}
   if(!bar){bar=document.createElement('progress');bar.style.cssText='display:block;width:100%;accent-color:var(--ink)';c.append(bar)}
@@ -908,7 +916,7 @@ function count(){
 }
 function renderEditor(){
   const n=notes[current], on=n&&!n.deleted;
-  for(const id of ['cat','more','del','org','vbtn','txt','pdf','eps','inkbar','sheet','tools','moods','stbar','state'])$(id).hidden=!on;
+  for(const id of ['cat','more','del','org','vbtn','txt','pdf','eps','inkbar','sheet','livecount','tools','moods','stbar','state'])$(id).hidden=!on;
   $('empty').hidden=!!on;
   if(!on)$('menu').hidden=true;
   if(!on)return;
@@ -2175,6 +2183,7 @@ renderList(); renderEditor();
   $('body').addEventListener('input',()=>{if(root.style.height&&scrollY)scrollTo(0,0)});
   $('body').addEventListener('input',later); $('body').addEventListener('focus',()=>setTimeout(later,300));
 }
+$('fs').onclick=()=>{const on=document.body.classList.toggle('fs');$('fs').setAttribute('aria-pressed',on);$('fs').textContent=on?'목록 보기':'전체화면'};
 $('stbtn').onclick=()=>{const m=document.querySelector('main');m.classList.toggle('decor');$('stbtn').setAttribute('aria-pressed',m.classList.contains('decor'))};
 {const f=[...$('calact').children].find(b=>b.textContent==='일정 파일');if(f)$('calextra').append(f)}
 </script>
