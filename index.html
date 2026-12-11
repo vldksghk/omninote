@@ -347,6 +347,13 @@ main:not(.decor) #stbar{display:none}
 #dname{font-size:19px;margin:20px 0 10px;letter-spacing:-.02em}
 #day button{background:var(--paper);box-shadow:var(--soft);border:0;border-radius:var(--r2);padding:12px 14px}
 #wdiary{width:100%;padding:11px}
+.albumact{flex:1 1 100%;width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+#day .albumact button{padding:12px 4px;font-size:13.5px;box-shadow:none;border:1px solid var(--line);background:var(--paper);white-space:nowrap}
+#calshare{max-width:46%;min-width:0;text-overflow:ellipsis}
+#calshare[hidden]{display:none}
+.calact{flex-wrap:nowrap}
+#calact>button:last-child{margin-left:auto}
+#day .albumact button{text-align:center;margin:0}
 #evform{border-radius:var(--r3) var(--r3) 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 #evform::before{content:'';display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
 #evform>b{font-size:17px;margin-bottom:12px}
@@ -567,7 +574,7 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
-#livecount{position:static;width:fit-content;align-self:flex-end;flex:none;margin:6px 2px 0;pointer-events:none;font-size:12px;padding:4px 11px;border-radius:999px;background:color-mix(in srgb,var(--ink) 78%,transparent);color:var(--paper);font-variant-numeric:tabular-nums;max-width:70%;white-space:nowrap}
+#livecount{position:static;width:fit-content;align-self:flex-end;flex:none;margin:6px max(2px,calc((100% - 760px)/2)) 0 auto;pointer-events:none;font-size:12px;padding:4px 11px;border-radius:999px;background:color-mix(in srgb,var(--ink) 78%,transparent);color:var(--paper);font-variant-numeric:tabular-nums;max-width:70%;white-space:nowrap}
 #livecount[hidden]{display:none}
 #back{order:99;margin-left:auto}
 ::highlight(osel){background-color:rgba(70,120,255,.38)}
@@ -575,7 +582,7 @@ body.picking #themebtn{display:none}
 body.fs aside{display:none}
 body.fs #back{display:none}
 #fs{font-size:12.5px}
-#where::after,#state::after{content:" · v46"}
+#where::after,#state::after{content:" · v49"}
 #where{cursor:pointer}
 
 /* v45: 상단 도구 정리 — 높이·모서리·간격 통일 */
@@ -591,7 +598,7 @@ main>.row select,#eps select{padding-right:30px!important;display:inline-block;l
 #eps{display:flex;gap:6px;align-items:center;padding:2px 0 4px;border:0;overflow:visible}
 #eps select{flex:1 1 auto;min-width:0;max-width:none;text-overflow:ellipsis;background-color:var(--paper)}
 #eps button:last-child{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
-#tools,#inkbar,#stbar{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:4px 6px;margin:6px 0 8px;gap:2px}
+#tools,#inkbar,#stbar{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:4px 6px;margin:6px auto 8px;gap:2px}
 #tools button,#inkbar button,#stbar button{height:var(--ctl);min-width:var(--ctl);padding:0 10px;font-size:13.5px;border:0;border-radius:10px;background:transparent;display:inline-flex;align-items:center;justify-content:center}
 #tools select,#fontwrap select{height:var(--ctl);border:0;background-color:transparent;border-radius:10px;font-size:13.5px}
 #tools button:hover,#inkbar button:hover,#stbar button:hover{background:var(--bg)}
@@ -605,6 +612,13 @@ main>.row select,#eps select{padding-right:30px!important;display:inline-block;l
 #rbar button:first-child{font-weight:600}
 #rsel button{border:0;background:var(--bg)}
 #rsel{padding-bottom:8px}
+
+/* v49: 달력 설정 안쪽 정렬 통일 */
+#calset .acct{padding:0;gap:8px}
+#calset .acct .chips{gap:8px}
+#calset .acct .chip{margin:0!important;height:38px;min-height:38px;padding:0 14px;border-radius:19px;font-size:14px}
+#calset .acct .meta{margin:0 0 8px!important}
+#calset .row{margin:0 0 14px!important}
 </style>
 </head>
 <aside>
@@ -656,6 +670,7 @@ main>.row select,#eps select{padding-right:30px!important;display:inline-block;l
 <section id="cal" aria-label="달력" hidden>
   <div class="row calhead"><button id="prev" aria-label="이전 달">‹</button><b id="mname" class="grow"></b><button id="next" aria-label="다음 달">›</button><button id="calclose">닫기</button></div>
   <div class="row calact" id="calact"><button id="todaybtn">오늘</button></div>
+  <button id="wdiary" hidden>일기 쓰기</button>
   <details id="calset"><summary>달력 설정</summary>
     <div class="row"><label class="meta">테마 색 <input type="color" id="theme"></label></div>
     <div class="meta">일정 분류</div><div id="cals"></div>
@@ -672,7 +687,6 @@ main>.row select,#eps select{padding-right:30px!important;display:inline-block;l
   <div class="row"><input type="date" id="estart" aria-label="시작일">~<input type="date" id="eend" aria-label="종료일"><input type="time" id="etime" aria-label="시간 (선택)"></div>
   <div class="row"><button id="esave" class="primary">일정 추가</button><button id="ecancel" hidden>취소</button><button id="edel" hidden>일정 삭제</button><span class="meta" id="emsg"></span></div>
   </div>
-  <div class="row"><button id="wdiary">일기 쓰기</button></div>
 </section>
 <div id="reader" role="dialog" aria-label="원고 뷰어" hidden>
   <div class="bar" id="rbar"></div>
@@ -779,7 +793,7 @@ function moveDialog(id){
   box.append(Object.assign(document.createElement('b'),{textContent:'폴더 이동'}),btn('폴더 없음',()=>mv('')),...allFolders().map(f=>{const b=btn(f,()=>mv(f));if(notes[id].folder===f)b.setAttribute('aria-pressed',true);return b}),btn('닫기',()=>{sheetMenu.hidden=true}));
 }
 $('foldbtn').onclick=folderDialog;
-$('todaybtn').after(btn('+ 일정',()=>openForm(day)),btn('일정 파일',exportIcs),btn('사진 달력',()=>{photoMode=!photoMode;csel=null;try{localStorage.setItem('omninote.photomode',photoMode?1:0)}catch(e){}renderCal()}));
+$('todaybtn').after(btn('일정 파일',exportIcs),btn('사진 달력',()=>{photoMode=!photoMode;csel=null;try{localStorage.setItem('omninote.photomode',photoMode?1:0)}catch(e){}renderCal()}));
 function side(){
   $('calbtn').classList.toggle('dot',calNews());
   sideBase();
@@ -1422,7 +1436,6 @@ function slider(label,done){
   box.append(text,i); return box;
 }
 const toasts=document.createElement('div'); toasts.id='toasts'; toasts.setAttribute('role','status'); document.body.append(toasts);
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#where')){window.__dbg=!window.__dbg;const d=document.getElementById('dbgbox');if(d&&!window.__dbg)d.remove();toast(window.__dbg?'펜 점 기록 켜짐':'펜 점 기록 꺼짐')}});
 function toast(m){
   const t=document.createElement('div'); t.textContent=m; toasts.append(t);
   const stack=()=>[...toasts.children].reverse().forEach((el,i)=>{el.style.transform=`translateY(${-i*9}px) scale(${1-i*.05})`;el.style.opacity=i>2?0:1;el.style.zIndex=9-i});
@@ -2055,17 +2068,21 @@ function showPhoto(id){
     slider('밀어서 사진 삭제',()=>{notes[id]={title:'',body:'',cat:'memo',deleted:true,purged:true,share:n.share,date:n.date,kind:'photo'};save(id);sheetMenu.hidden=true;renderCal()}),
     btn('닫기',()=>{sheetMenu.hidden=true}));
 }
+const WD=$('wdiary');
+function fillShare(){
+  let sel=$('calshare');
+  if(!sel){sel=document.createElement('select'); sel.id='calshare'; sel.setAttribute('aria-label','사진 공유'); sel.onchange=()=>{photoShare=sel.value}; $('todaybtn').after(sel)}
+  const on=window.__me&&(window.groupsList||[]).length; sel.hidden=!on; if(!on)return;
+  sel.replaceChildren(new Option('공유 안 함',''),...window.groupsList.map(g=>new Option('공유: '+g.name,g.id))); sel.value=photoShare;
+}
 function albumFor(list){
   const box=document.createElement('div'); box.className='album';
   for(const n of list.sort((a,b)=>a.at-b.at)){
     const b=btn('',()=>showPhoto(Object.keys(notes).find(k=>notes[k]===n)),'사진 보기'), im=new Image(); im.src=n.th; b.className='th'; b.append(im); box.append(b);
   }
-  box.append(btn('사진 추가',()=>calphoto.click()),btn('카메라로 찍기',()=>calcam.click()));
-  if(window.__me&&(window.groupsList||[]).length){
-    const sel=document.createElement('select'); sel.setAttribute('aria-label','사진 공유');
-    sel.replaceChildren(new Option('공유 안 함',''),...window.groupsList.map(g=>new Option('공유: '+g.name,g.id))); sel.value=photoShare;
-    sel.onchange=()=>{photoShare=sel.value}; box.append(sel);
-  }
+  const act=document.createElement('div'); act.className='albumact';
+  WD.hidden=false; act.append(btn('사진 추가',()=>calphoto.click()),btn('카메라로 찍기',()=>calcam.click()),WD);
+  box.append(act); fillShare();
   return box;
 }
 function shownEvents(){
