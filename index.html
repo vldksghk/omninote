@@ -562,7 +562,7 @@ body.picking #themebtn{display:none}
 .tnote{flex:1;min-height:120px;overflow:auto;padding:2px 2px 8px;line-height:1.65;word-break:break-word}
 .tnote h4{margin:0 0 8px;font-size:16px}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
-#where::after,#state::after{content:" · v36"}
+#where::after,#state::after{content:" · v37"}
 #where{cursor:pointer}
 </style>
 </head>
@@ -2163,9 +2163,8 @@ renderList(); renderEditor();
   const keep=()=>{
     const s=getSelection(), b=$('body'), sh=$('sheet'); if(!s.rangeCount||!sh||!b.contains(s.anchorNode)||!s.isCollapsed)return;
     const r=s.getRangeAt(0).cloneRange(); r.collapse(false);
-    let rc=r.getClientRects()[0];
-    if(!rc){const n=s.anchorNode.nodeType===3?s.anchorNode.parentElement:s.anchorNode; rc=n.getBoundingClientRect()}
-    if(!rc||(!rc.height&&!rc.top))return;
+    const rc=r.getClientRects()[0];
+    if(!rc||!rc.height||rc.height>120)return;
     const sr=sh.getBoundingClientRect(), vb=vv?vv.offsetTop+vv.height:innerHeight;
     const top=Math.max(sr.top,vv?vv.offsetTop:0), bot=Math.min(sr.bottom,vb), h=bot-top; if(h<80)return;
     if(rc.bottom>bot-36)sh.scrollTop+=rc.bottom-(bot-36);
