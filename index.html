@@ -201,6 +201,9 @@ input[type=color]{width:36px;height:32px;border:0;background:none;padding:0}
 body{letter-spacing:-.01em}
 button,select{border-radius:999px;padding:6px 13px}
 input:not([type=range]):not([type=color]),#search{border-radius:12px}
+#org select{background:var(--bg);border:1px solid transparent;padding:6px 12px;border-radius:12px;max-width:50%}
+#newfold{display:flex;gap:6px;align-items:center}
+#newfold[hidden]{display:none}
 #org input{background:var(--bg);border:1px solid transparent;padding:6px 12px}
 aside{padding:18px 14px;gap:12px}
 aside>.row:first-child b{font-size:19px;letter-spacing:-.03em}
@@ -565,10 +568,13 @@ body.picking #themebtn{display:none}
 .biglogo{display:block;margin:0 auto;opacity:.9;color:var(--fg,#8a8a8e)}
 #livecount{position:static;width:fit-content;align-self:flex-end;flex:none;margin:6px 2px 0;pointer-events:none;font-size:12px;padding:4px 11px;border-radius:999px;background:color-mix(in srgb,var(--ink) 78%,transparent);color:var(--paper);font-variant-numeric:tabular-nums;max-width:70%;white-space:nowrap}
 #livecount[hidden]{display:none}
+#back{order:99;margin-left:auto}
+::highlight(osel){background-color:rgba(70,120,255,.38)}
+#body::selection,#body *::selection{background:rgba(70,120,255,.38)}
 body.fs aside{display:none}
 body.fs #back{display:none}
 #fs{font-size:12.5px}
-#where::after,#state::after{content:" · v41"}
+#where::after,#state::after{content:" · v43"}
 #where{cursor:pointer}
 </style>
 </head>
@@ -587,7 +593,7 @@ body.fs #back{display:none}
 </aside>
 <main>
   <div class="row">
-    <button id="back">목록</button>
+    <button id="back">닫기</button>
     <select id="cat" aria-label="분류"></select><button id="stbtn" hidden aria-pressed="false">스티커</button>
     <span class="grow meta" id="state"></span>
     <button id="fs" aria-pressed="false" aria-label="전체화면">전체화면</button><button id="more" aria-expanded="false" aria-label="더보기">⋯</button>
@@ -596,7 +602,7 @@ body.fs #back{display:none}
   <div class="row"><button id="vbtn">이전 기록</button><button id="savebtn">저장</button><span hidden><button id="txt">TXT 저장</button><button id="pdf">PDF 저장</button></span><button id="pin">고정</button><span class="grow"></span><button id="del">삭제</button></div>
   <div id="vers" hidden style="max-height:40vh;overflow:auto"></div>
   <div class="row" id="goalbox"></div>
-  <div class="bar" id="org"><input id="folder" list="folderlist" placeholder="폴더" aria-label="폴더"><datalist id="folderlist"></datalist><input id="tags" placeholder="#태그" aria-label="태그"></div>
+  <div class="bar" id="org"><select id="folder" aria-label="폴더"></select><span id="newfold" hidden><input id="nfname" placeholder="새 폴더 이름" aria-label="새 폴더 이름"><button id="nfok">만들기</button><button id="nfno">취소</button></span><input id="tags" placeholder="#태그" aria-label="태그"></div>
   </div>
   <div class="bar" id="eps"></div>
   <div id="empty" class="meta"><svg class="biglogo" viewBox="0 0 60 60" width="76" aria-hidden="true"><circle cx="30" cy="30" r="20" fill="none" stroke="currentColor" stroke-width="6.8"/><circle cx="20" cy="31" r="1.9" fill="currentColor"/><circle cx="39.5" cy="26.8" r="1.9" fill="currentColor"/><path d="M27.8 29.8 Q31 33 34.2 29.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="46.3" cy="13.7" r="3.7" fill="currentColor" fill-opacity=".5"/></svg><p style="margin:12px 0 0">왼쪽에서 노트를 고르거나 새 노트를 만드세요.</p></div>
@@ -641,8 +647,8 @@ body.fs #back{display:none}
 </section>
 <div id="reader" role="dialog" aria-label="원고 뷰어" hidden>
   <div class="bar" id="rbar"></div>
-  <div id="rscroll"><h2 id="rtitle"></h2><div id="rtext"></div></div>
   <div class="bar" id="rsel"></div>
+  <div id="rscroll"><h2 id="rtitle"></h2><div id="rtext"></div></div>
   <div class="row" id="rpanel" hidden></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -754,7 +760,7 @@ function sideBase(){
   if(folder&&!names.includes(folder))folder='';
   $('folders').replaceChildren(new Option('모든 폴더',''),...names.map(f=>new Option(f,f))); $('folders').value=folder;
   $('folders').hidden=!names.length;
-  $('folderlist').replaceChildren(...names.map(f=>new Option(f,f)));
+  if(current&&notes[current])fillFolder();
   const k=iso(new Date()), list=calData().events.filter(e=>e.start<=k&&k<=e.end);
   $('today').hidden=!list.length;
   $('today').textContent='오늘 일정 '+list.length+'개: '+list.map(e=>(e.time?e.time+' ':'')+e.title).join(', ');
@@ -793,9 +799,21 @@ $('loadfile').onchange=async()=>{
 function org(){
   $('pin').hidden=!!notes[current].parent; $('pin').textContent=notes[current].pinned?'고정 해제':'고정';
   $('org').hidden=!!notes[current].parent;
-  for(const k of ['folder','tags'])if(document.activeElement!==$(k))$(k).value=notes[current][k]||'';
+  fillFolder(); if(document.activeElement!==$('tags'))$('tags').value=notes[current].tags||'';
 }
-for(const k of ['folder','tags'])$(k).onchange=()=>{notes[current][k]=$(k).value.trim();save(current);renderList()};
+function fillFolder(){
+  const f=notes[current]&&notes[current].folder||'', names=allFolders(); if(f&&!names.includes(f))names.push(f);
+  $('folder').replaceChildren(new Option('폴더 없음',''),...names.map(x=>new Option(x,x)),new Option('＋ 새 폴더 추가','__new')); $('folder').value=f;
+}
+$('folder').onchange=()=>{
+  if($('folder').value==='__new'){$('folder').hidden=true;$('newfold').hidden=false;$('nfname').value='';$('nfname').focus();return}
+  notes[current].folder=$('folder').value;save(current);renderList();
+};
+const endNew=()=>{$('newfold').hidden=true;$('folder').hidden=false;fillFolder()};
+$('nfok').onclick=()=>{const v=$('nfname').value.trim();if(!v)return $('nfname').focus();saveFolders([...allFolders(),v]);notes[current].folder=v;save(current);endNew();renderList()};
+$('nfno').onclick=endNew;
+$('nfname').onkeydown=e=>{if(e.key==='Enter')$('nfok').click()};
+$('tags').onchange=()=>{notes[current].tags=$('tags').value.trim();save(current);renderList()};
 const sheetMenu=document.createElement('div'); sheetMenu.hidden=true; sheetMenu.id='sheetmenu';
 sheetMenu.style.cssText='position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))';
 sheetMenu.onclick=e=>{if(e.target===sheetMenu)sheetMenu.hidden=true};
@@ -1025,6 +1043,14 @@ $('body').addEventListener('paste',e=>{e.preventDefault();if(notes[current].cat=
 
 let range=null, sel=null;
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&$('body').contains(s.anchorNode))range=s.getRangeAt(0).cloneRange()});
+{
+  const hl=window.CSS&&CSS.highlights&&typeof Highlight!=='undefined'?new Highlight():null; let last=null;
+  if(hl)CSS.highlights.set('osel',hl);
+  document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&!s.isCollapsed&&$('body').contains(s.anchorNode)&&$('body').contains(s.focusNode))last=s.getRangeAt(0).cloneRange()});
+  $('body').addEventListener('focusout',()=>{if(hl&&last&&!last.collapsed){hl.clear();hl.add(last)}});
+  $('body').addEventListener('focusin',()=>{hl?.clear()});
+  $('body').addEventListener('pointerdown',()=>{last=null;hl?.clear()});
+}
 function exec(cmd,val){
   $('body').focus();
   if(range){const s=getSelection();s.removeAllRanges();s.addRange(range)}
@@ -1048,12 +1074,30 @@ function apply(cmd,c){
   chosen[cmd]=c; chips[cmd].style.background=c;
   used[cmd]=[c,...used[cmd].filter(x=>x!==c)].slice(0,8);
 }
+function rgbBox(cmd){
+  const hx=v=>v.toString(16).padStart(2,'0'), cur=/^#[0-9a-f]{6}$/i.test(chosen[cmd])?chosen[cmd]:'#888888';
+  const v=[1,3,5].map(k=>parseInt(cur.slice(k,k+2),16));
+  const box=document.createElement('div'); box.style.cssText='display:flex;flex-direction:column;gap:6px;width:100%;flex:none';
+  const sw=document.createElement('span'); sw.style.cssText='display:block;height:26px;border-radius:8px;border:1px solid var(--line)';
+  const hex=document.createElement('input'); hex.type='text'; hex.maxLength=7; hex.setAttribute('aria-label','색 코드'); hex.style.cssText='width:96px;background:var(--bg);border:0;padding:6px 10px;border-radius:10px';
+  const rs=['R','G','B'].map((n,k)=>{
+    const row=document.createElement('label'); row.style.cssText='display:flex;align-items:center;gap:8px;font-size:12px';
+    const r=document.createElement('input'); r.type='range'; r.min=0; r.max=255; r.value=v[k]; r.style.flex='1'; r.setAttribute('aria-label',n);
+    const num=document.createElement('span'); num.style.cssText='width:28px;text-align:right'; num.textContent=v[k];
+    r.oninput=()=>{v[k]=+r.value;num.textContent=v[k];show()}; row.append(n,r,num); box.append(row); return [r,num];
+  });
+  const show=()=>{const c='#'+v.map(hx).join(''); sw.style.background=c; hex.value=c};
+  hex.oninput=()=>{const m=/^#?([0-9a-f]{6})$/i.exec(hex.value.trim()); if(m){[0,2,4].forEach((o,k)=>{v[k]=parseInt(m[1].slice(o,o+2),16);rs[k][0].value=v[k];rs[k][1].textContent=v[k]});sw.style.background='#'+m[1]}};
+  const top=document.createElement('div'); top.style.cssText='display:flex;gap:8px;align-items:center'; sw.style.flex='1';
+  top.append(sw,hex,btn('적용',()=>apply(cmd,'#'+v.map(hx).join(''))),btn('접기',()=>pal.querySelector('.rgbbox')?.remove()));
+  box.className='rgbbox'; box.prepend(top); show();
+  pal.querySelector('.rgbbox')?.remove(); pal.append(box);
+}
 function picker(label,cmd){
   const b=btn(label,()=>{
     if(!pal.hidden&&pal.dataset.cmd===cmd){pal.hidden=true;return}
     pal.dataset.cmd=cmd; pal.hidden=false;
-    const i=document.createElement('input'); i.type='color'; i.value=chosen[cmd]; i.title='직접 고르기'; i.onchange=()=>apply(cmd,i.value);
-    pal.replaceChildren(...PAL[cmd].map(c=>square(c,()=>apply(cmd,c))),i,btn('스포이드',()=>dropper(cmd)),
+    pal.replaceChildren(...PAL[cmd].map(c=>square(c,()=>apply(cmd,c))),btn('RGB',()=>rgbBox(cmd)),btn('스포이드',()=>dropper(cmd)),
       ...(used[cmd].length?['최근',...used[cmd].map(c=>square(c,()=>apply(cmd,c)))]:[]));
   });
   const chip=document.createElement('span'); chip.className='chip'; chip.style.background=chosen[cmd]; chips[cmd]=chip; b.append(chip); return b;
@@ -1482,8 +1526,14 @@ function panel(msg,...more){$('rpanel').hidden=false;$('rpanel').replaceChildren
 function keep(){touch(reading);notes[reading].body=$('rtext').innerHTML;notes[reading].rich=true;save(reading);renderEditor()}
 function mark(setup){
   if(!picked)return panel('먼저 글을 드래그해서 선택해 주세요.');
-  const s=document.createElement('span'); setup(s);
-  try{picked.surroundContents(s)}catch(e){return panel('한 문단 안에서 선택해 주세요.')}
+  const r=picked, root=$('rtext'), nodes=[], w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n=w.nextNode();n;n=w.nextNode())if(r.intersectsNode(n)&&n.nodeValue.length)nodes.push(n);
+  if(!nodes.length)return panel('먼저 글을 드래그해서 선택해 주세요.');
+  for(const n of nodes){
+    let a=n===r.startContainer?r.startOffset:0, b=n===r.endContainer?r.endOffset:n.nodeValue.length;
+    if(b<=a)continue; let t=n; if(b<t.nodeValue.length)t.splitText(b); if(a>0)t=t.splitText(a);
+    if(!t.nodeValue.trim())continue; const s=document.createElement('span'); setup(s); t.replaceWith(s); s.append(t);
+  }
   picked=null; getSelection().removeAllRanges(); keep();
 }
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&!s.isCollapsed&&$('rtext').contains(s.anchorNode)&&$('rtext').contains(s.focusNode))picked=s.getRangeAt(0).cloneRange()});
@@ -1513,6 +1563,7 @@ function read(id){
     btn('전체 듣기',()=>speak($('rtext').innerText)),btn('듣기 중지',()=>window.speechSynthesis?.cancel()));
   style();
 }
+$('rsel').addEventListener('pointerdown',e=>e.preventDefault());
 $('rsel').append(
   btn('복사',()=>{if(picked)navigator.clipboard.writeText(picked.toString()).then(()=>panel('복사했어요.'),()=>panel('길게 눌러 나오는 복사를 이용해 주세요.'))}),
   btn('듣기',()=>{if(picked)speak(picked.toString())}),
@@ -2119,6 +2170,24 @@ $('wdiary').onclick=()=>{
   open(id); save(id); renderCal();
 };
 $('back').onclick=()=>{leave();document.body.classList.remove('editing')};
+{
+  const st={e:false,r:false}; let selfBack=false;
+  const narrow=()=>matchMedia('(max-width:700px)').matches;
+  const back=()=>{selfBack=true;history.back()};
+  new MutationObserver(()=>{
+    if(!narrow())return;
+    const e=document.body.classList.contains('editing'), r=!$('reader').hidden;
+    if(r&&!st.r){history.pushState({r:1},'');st.r=true}
+    else if(!r&&st.r){st.r=false;if(history.state&&history.state.r)back()}
+    if(e&&!st.e){history.pushState({e:1},'');st.e=true}
+    else if(!e&&st.e){st.e=false;if(history.state&&history.state.e)back()}
+  }).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['class','hidden']});
+  addEventListener('popstate',()=>{
+    if(selfBack){selfBack=false;return}
+    if(!$('reader').hidden){st.r=false;$('rbar').children[0]?.click();return}
+    if(document.body.classList.contains('editing')){st.e=false;leave();document.body.classList.remove('editing')}
+  });
+}
 $('search').oninput=renderList;
 renderList(); renderEditor();
 
