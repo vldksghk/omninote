@@ -582,7 +582,7 @@ body.picking #themebtn{display:none}
 body.fs aside{display:none}
 body.fs #back{display:none}
 #fs{font-size:12.5px}
-#where::after,#state::after{content:" · v53"}
+#where::after,#state::after{content:" · v54"}
 #where{cursor:pointer}
 
 /* v45: 상단 도구 정리 — 높이·모서리·간격 통일 */
@@ -705,6 +705,39 @@ aside .head button,#new,#calbtn,#back,#more,#inkbtn,#calclose,#prev,#next,#today
 .searchrow #shelf>summary{display:flex!important;align-items:center;justify-content:center;background:var(--paper)!important;border:1px solid var(--line)!important;padding:0!important}
 .searchrow #shelf>summary::before{display:block;flex:none;margin:0}
 #calshare:not(:has(option)){display:none!important}
+
+/* ===== v54 글자 크기 한 벌: 제목19 · 본문15 · 조작14 · 보조12 ===== */
+#mname{font-size:19px!important}
+#month button>span:first-child{font-size:14px!important}
+#month button>span.today{font-size:13px!important}
+#cal #wd span,#month+*{}
+button,summary,select{font-weight:500}
+#new{font-weight:600}
+#calset>summary,#calsticker>summary{font-weight:600}
+#shelf .shelfgrid button,#shelf .shelfgrid label,#shelf .shelfgrid .chip{font-size:14px!important}
+#shelf .shelfgrid .chip{height:36px!important;min-height:36px!important;padding:0 14px!important;border-radius:18px!important}
+#shelf .shelfgrid .mi,#shelf .shelfgrid .minfo{font-size:12px!important}
+#where{font-size:12px!important}
+#calset label,#calset .meta,#calset .acct .meta{font-size:14px}
+#calset .meta{font-size:12px!important}
+#calset label.meta{font-size:14px!important}
+
+/* v54 팝업: 모든 항목 같은 알약(높이40·14px·둥글기20), 2열 */
+.searchrow #shelf[open]>summary{background:var(--ink)!important;color:var(--paper)!important;border-color:var(--ink)!important}
+#shelf[open]>.shelfgrid{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;align-items:stretch}
+#shelf .shelfgrid .chips,#shelf .shelfgrid .row{display:contents}
+#shelf .shelfgrid .minfo{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 12px;padding:0 4px}
+#shelf .shelfgrid>button,#shelf .shelfgrid .chip,#shelf .shelfgrid label.chip,#shelf .shelfgrid .chips>*{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;width:100%!important;height:40px!important;min-height:40px!important;padding:0 10px!important;border-radius:20px!important;border:1px solid var(--line)!important;background:transparent!important;font-size:14px!important;font-weight:500;color:var(--ink);text-align:center;white-space:nowrap}
+#shelf .shelfgrid>#themebtn{grid-column:1/-1}
+#shelf .shelfgrid .mi{font-size:12px!important;border:0!important;background:none!important;height:auto!important;min-height:0!important;width:auto!important;padding:0!important;display:inline!important}
+#menu button,#menu select,#menu input{height:40px!important;min-height:40px!important;border-radius:20px!important;font-size:14px!important;font-weight:500}
+#menu input{padding:0 14px}
+#shelf[open]>.shelfgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(344px,calc(100vw - 24px))!important;box-sizing:border-box;overflow-x:hidden!important}
+#shelf .shelfgrid>*{min-width:0}
+#shelf .shelfgrid>button,#shelf .shelfgrid .chip,#shelf .shelfgrid .chips>*{overflow:hidden;text-overflow:ellipsis;padding:0 8px!important;letter-spacing:-.03em}
+#shelf .shelfgrid>*,#shelf .shelfgrid .chips>*{margin:0!important}
+#shelf .shelfgrid>:empty{display:none!important}
+#shelf .shelfgrid>#themebtn{margin-top:0!important}
 </style>
 </head>
 <aside>
