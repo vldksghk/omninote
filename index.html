@@ -582,7 +582,7 @@ body.picking #themebtn{display:none}
 body.fs aside{display:none}
 body.fs #back{display:none}
 #fs{font-size:12.5px}
-#where::after,#state::after{content:" · v52"}
+#where::after,#state::after{content:" · v53"}
 #where{cursor:pointer}
 
 /* v45: 상단 도구 정리 — 높이·모서리·간격 통일 */
@@ -672,6 +672,39 @@ main>.row:first-child #cat{border-color:transparent;background-color:var(--paper
 #calmore>details[open]{flex-basis:100%}
 #calmore>details>summary{min-height:40px!important;font-size:14px!important}
 #calact{margin-bottom:10px}
+
+/* ===== v53 통일: 크기 한 벌 (높이 40 · 글자 14 · 둥글기 20) ===== */
+:root{--h:40px;--fs:14px}
+header button,aside .head button,#new,#calbtn,#calclose,#prev,#next,#todaybtn,#calact button,#calact select,#back,#more,#inkbtn,#state,#cat,#cat+*,#themebtn{}
+aside .head button,#new,#calbtn,#back,#more,#inkbtn,#calclose,#prev,#next,#todaybtn,#calact>button,#calact>select,#calshare{height:var(--h)!important;min-height:var(--h)!important;font-size:var(--fs)!important;line-height:1!important;padding:0 16px!important;border-radius:calc(var(--h)/2)!important;display:inline-flex!important;align-items:center;justify-content:center}
+#prev,#next{width:var(--h);padding:0!important}
+#calshare{padding-right:34px!important}
+.searchrow #search,.searchrow #shelf>summary{height:var(--h)!important;min-height:var(--h)!important;border-radius:calc(var(--h)/2)!important;padding-top:0!important;padding-bottom:0!important}
+.searchrow #shelf>summary{width:var(--h)!important}
+#shelf>summary::before{content:""!important;width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:-7px 0 0 currentColor,7px 0 0 currentColor;font-size:0;letter-spacing:0}
+#cats button{height:34px;min-height:34px;padding:0 12px;font-size:var(--fs)}
+#list button{padding:10px 14px!important;margin-bottom:6px!important;border-radius:16px!important}
+#list button b,#list button strong,#list .t{font-size:15px!important;font-weight:600!important}
+#list button small,#list button .meta,#list .m{font-size:12px!important}
+/* 달력: 설정·스티커는 칩 두 개, 열면 달력 위에 떠서 나온다 */
+#calmore{position:relative;display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px!important}
+#calmore>details{flex:none;margin:0!important;border-radius:calc(var(--h)/2)!important;padding:0 14px!important}
+#calmore>details>summary{height:var(--h)!important;min-height:var(--h)!important;font-size:var(--fs)!important;font-weight:600}
+#calmore>details[open]{position:absolute;left:0;right:0;top:calc(var(--h) + 6px);z-index:40;border-radius:18px!important;padding:0 14px 6px!important;box-shadow:0 18px 40px -16px rgba(0,0,0,.35);max-height:60vh;overflow:auto}
+#calmore>details[open]>summary{margin:0 0 4px}
+#calset label,#calset .acct .chip,#calset button,#calsticker button{font-size:var(--fs)!important}
+#calset button,#calsticker button,#calset .acct .chip{height:36px!important;min-height:36px!important;border-radius:18px!important;padding:0 14px!important}
+#calset input[type=text],#calset input:not([type]),#calset select{height:36px;font-size:var(--fs)}
+#calset .meta{font-size:12px!important}
+.albumact button{height:var(--h)!important;font-size:var(--fs)!important;border-radius:calc(var(--h)/2)!important}
+
+.searchrow #search{font-size:var(--fs)!important}
+.searchrow #shelf>summary{font-size:0!important}
+#prev,#next,#calclose,#todaybtn,#calact>button,#calact>select,#calshare,#back,#more,#inkbtn{background:var(--paper)!important;border:1px solid var(--line)!important;color:var(--ink)}
+
+.searchrow #shelf>summary{display:flex!important;align-items:center;justify-content:center;background:var(--paper)!important;border:1px solid var(--line)!important;padding:0!important}
+.searchrow #shelf>summary::before{display:block;flex:none;margin:0}
+#calshare:not(:has(option)){display:none!important}
 </style>
 </head>
 <aside>
@@ -3104,6 +3137,8 @@ tick();
   }
   /* 3. 달력 */
   const cs=$('calset'), ck=$('calsticker');
+  for(const d of [cs,ck])if(d)d.addEventListener('toggle',()=>{if(d.open)for(const o of [cs,ck])if(o&&o!==d)o.open=false});
+  document.addEventListener('pointerdown',e=>{for(const d of [cs,ck])if(d&&d.open&&!d.contains(e.target))d.open=false},true);
   if(cs&&ck&&!$('calmore')){const w=document.createElement('div'); w.id='calmore'; cs.before(w); w.append(cs,ck)}
 })();
 </script>
