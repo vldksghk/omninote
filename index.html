@@ -582,7 +582,7 @@ body.picking #themebtn{display:none}
 body.fs aside{display:none}
 body.fs #back{display:none}
 #fs{font-size:12.5px}
-#where::after,#state::after{content:" · v54"}
+#where::after,#state::after{content:" · v56"}
 #where{cursor:pointer}
 
 /* v45: 상단 도구 정리 — 높이·모서리·간격 통일 */
@@ -738,6 +738,28 @@ button,summary,select{font-weight:500}
 #shelf .shelfgrid>*,#shelf .shelfgrid .chips>*{margin:0!important}
 #shelf .shelfgrid>:empty{display:none!important}
 #shelf .shelfgrid>#themebtn{margin-top:0!important}
+
+#shelf .shelfgrid>.acct{display:contents}
+#shelf .shelfgrid>.acct>.meta,#shelf .shelfgrid>.acctnote{grid-column:1/-1;font-size:12px!important;margin:0!important;padding:0 4px}
+#shelf .shelfgrid>.acct>.chips{display:contents}
+#shelf[open]>.shelfgrid{max-height:calc(100vh - 150px)!important;overflow-y:auto!important;overscroll-behavior:contain}
+
+/* v55 수납: 빠른 버튼 3개 + 접히는 묶음 4개 */
+#shelf[open]>.shelfgrid.org{display:block!important;padding:10px!important}
+.shelfgrid.org>.chips,.shelfgrid.org>.minfo,.shelfgrid.org>.row,.shelfgrid.org>.acct{display:none!important}
+.shelfgrid.org .setq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:6px}
+.shelfgrid.org .setq .chip{padding:0 4px!important;font-size:14px!important}
+.shelfgrid.org .setsec{border-top:1px solid var(--line);margin:0!important;padding:0!important;background:none!important;border-left:0!important;border-right:0!important;border-bottom:0!important;border-radius:0!important}
+.shelfgrid.org .setsec>summary{display:flex!important;align-items:center;justify-content:space-between;height:46px;padding:0 4px;font-size:14px!important;font-weight:600;cursor:pointer;list-style:none;background:none!important;border:0!important}
+.shelfgrid.org .setsec>summary::-webkit-details-marker{display:none}
+.shelfgrid.org .setsec>summary::after{content:""!important;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.55;margin-right:4px}
+.shelfgrid.org .setsec[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.shelfgrid.org .setb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px 0 12px}
+.shelfgrid.org .setb .acctnote,.shelfgrid.org .setb .mi{grid-column:1/-1;font-size:12px!important;opacity:.75;padding:0 4px}
+.shelfgrid.org .setb #themebtn{grid-column:1/-1}
+.shelfgrid.org .setb>*,.shelfgrid.org .setq>*{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;width:100%!important}
+.shelfgrid.org .setb,.shelfgrid.org .setsec{min-width:0;max-width:100%}
+.shelfgrid.org .setb>*,.shelfgrid.org .setq>*{margin:0!important}
 </style>
 </head>
 <aside>
@@ -3172,6 +3194,42 @@ tick();
   const cs=$('calset'), ck=$('calsticker');
   for(const d of [cs,ck])if(d)d.addEventListener('toggle',()=>{if(d.open)for(const o of [cs,ck])if(o&&o!==d)o.open=false});
   document.addEventListener('pointerdown',e=>{for(const d of [cs,ck])if(d&&d.open&&!d.contains(e.target))d.open=false},true);
+
+  function organize(grid){
+    if(!grid||grid.classList.contains('org'))return;
+    const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+    const els=[...grid.querySelectorAll('button,label.chip,label')].filter(e=>!e.closest('.org-done'));
+    const q=mk('div','setq org-done'),secs={};
+    const sec=(key,title)=>{const d=mk('details','setsec org-done');d.dataset.k=key;const sm=mk('summary','',title);const b=mk('div','setb');d.append(sm,b);d.addEventListener('toggle',()=>{if(d.open)for(const o of grid.querySelectorAll('details.setsec'))if(o!==d)o.open=false});secs[key]=b;return d};
+    const sA=sec('acct','계정 · 공유방'),sG=sec('g','구글 캘린더'),sB=sec('bk','백업 · 저장 공간'),sS=sec('ui','화면 · 보안');
+    const note=[...grid.querySelectorAll('.acctnote')],mi=[...grid.querySelectorAll('.mi')];
+    for(const e of els){
+      const id=e.id,t=e.textContent.trim();
+      e.classList.add('chip');
+      if(id==='trashbtn'||id==='selbtn'||id==='foldbtn')q.append(e);
+      else if(/로그인|로그아웃|공유방/.test(t))secs.acct.append(e);
+      else if(/구글/.test(t))secs.g.append(e);
+      else if(/백업/.test(t)&&!e.classList.contains('mi'))secs.bk.append(e);
+      else if(e.classList.contains('mi')){}
+      else secs.ui.append(e);
+    }
+    const th=document.getElementById('themebtn');if(th&&!th.closest('.setb')){th.classList.add('chip');secs.ui.append(th)}
+    for(const n of note)secs.g.append(n);
+    for(const m of mi)secs.bk.append(m);
+    grid.classList.add('org');
+    grid.append(q,sA,sG,sB,sS);
+    for(const k of ['acct','g','bk','ui'])if(!secs[k].children.length)secs[k].parentElement.hidden=true;
+  }
+  { // 계정 칸: 달력 설정 안 → 목록 화면 ⋯ 팝업 맨 위로
+    let tries=0;const iv=setInterval(()=>{
+      const grid=document.querySelector('#shelf .shelfgrid'),acct=document.querySelector('#calset .acct');
+      if(grid&&acct){
+        const tail=[];let n=acct.nextElementSibling;while(n){tail.push(n);n=n.nextElementSibling}
+        grid.prepend(acct);let at=acct;for(const t of tail){at.after(t);at=t;t.classList.add('acctnote')}
+        clearInterval(iv);organize(grid);
+      }else if(++tries>40){clearInterval(iv);organize(grid)}
+    },250);
+  }
   if(cs&&ck&&!$('calmore')){const w=document.createElement('div'); w.id='calmore'; cs.before(w); w.append(cs,ck)}
 })();
 </script>
