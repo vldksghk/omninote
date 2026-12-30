@@ -587,7 +587,7 @@ body.picking #themebtn{display:none}
 body.fs aside{display:none}
 body.fs #back{display:none}
 #fs{font-size:12.5px}
-#where::after,#state::after{content:" · v63"}
+#where::after,#state::after{content:" · v68"}
 #where{cursor:pointer}
 
 /* v45: 상단 도구 정리 — 높이·모서리·간격 통일 */
@@ -832,6 +832,9 @@ button,summary,select{font-weight:500}
 #tools.v60[data-seg="b"]>#fontwrap{flex:0 1 150px!important;max-width:150px!important;margin:0 10px!important}
 #tools.v60[data-seg="b"]>#sizebox{flex:0 1 130px!important;max-width:130px!important;margin:0 10px!important}
 #tools.v60>#fontwrap>select{padding:0 24px!important;background-position:right 8px center!important;text-align:center;text-align-last:center}
+
+/* v64 분류 칸: 글자 길이에 맞게 + 화살표 */
+main>.row:first-child #cat{padding:0 30px 0 16px!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:10px 6px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a887f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;width:auto;min-width:0!important;max-width:none!important;flex:none}
 </style>
 </head>
 <aside>
@@ -1202,6 +1205,7 @@ function renderEditor(){
     if(document.activeElement===$('body')&&Date.now()-(window.__lastIn||0)<5000){clearTimeout(window.__rr);window.__rr=setTimeout(()=>{if(document.getElementById('body'))renderEditor()},5200)}
     else{const st=$('sheet').scrollTop;$('body').innerHTML=h;$('sheet').scrollTop=st}}
   $('body').style.fontSize=n.fsize?n.fsize+'pt':'';
+  try{$('body').style.fontFamily=n.ffam?cssFam(n.ffam):'';if(typeof font!=='undefined'&&n.ffam&&[...font.options].some(o=>o.value===n.ffam)){font.value=n.ffam;fontPrev=n.ffam}else if(typeof font!=='undefined'&&!n.ffam){font.selectedIndex=0;fontPrev=font.value}}catch(e){}
   try{showSize(curPt())}catch(e){}
   count(); diary();
 }
@@ -1277,7 +1281,7 @@ $('pdf').onclick=async()=>{
       const d=document.createElement('div'), h=document.createElement('h2'), b=document.createElement('div');
       d.style.cssText='position:absolute;left:-9999px;top:0;width:600px;background:#fff;color:#222;font:14px/1.8 sans-serif;overflow-wrap:anywhere';
       h.textContent=n.title; b.innerHTML=clean(html(n)); b.querySelectorAll('img').forEach(i=>i.style.maxWidth='100%'); d.append(h,b); document.body.append(d);
-      const c=await html2canvas(d,{scale:1.5}); d.remove();
+      const c=await html2canvas(d,{scale:d.offsetHeight>4000?1:1.5}); d.remove();
       const page=Math.floor(c.width*782/535);
       for(let y=0;y<c.height;y+=page)add(c,y,page);
     }
@@ -1288,8 +1292,19 @@ $('pdf').onclick=async()=>{
       const g=c.getContext('2d'); g.drawImage(img,0,0); g.drawImage(ink,0,0); add(c,0,c.height);
     }
     await give(name,doc.output('blob'));
-  }catch(e){say('PDF를 만들지 못했어요.')}
+  }catch(e){
+    document.querySelectorAll('body>div[style*="-9999px"]').forEach(x=>x.remove());
+    say('다른 방법으로 PDF를 만들게요. 인쇄 창에서 \'PDF로 저장\'을 고르세요.');
+    try{printPdf()}catch(x){say('PDF를 만들지 못했어요.')}
+  }
 };
+function printPdf(){
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  const body=parts().map(n=>'<h2>'+esc(n.title||'')+'</h2><div>'+clean(html(n))+'</div>').join('<div style="page-break-after:always"></div>');
+  f.srcdoc='<!doctype html><meta charset="utf-8"><title>'+esc(notes[current].title||'OmniNote')+'</title><'+'style>body{font:14px/1.8 sans-serif;color:#222;margin:0}img{max-width:100%}hr.pgbr{border:0;page-break-after:always;margin:0}@page{margin:18mm}</style>'+body;
+  f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){say('PDF를 만들지 못했어요.')}setTimeout(()=>f.remove(),60000)},400)};
+  document.body.append(f);
+}
 function put(change){
   if(change.body!==undefined||change.stickers!==undefined)touch(current);
   const next={...notes[current],...change};
@@ -1298,7 +1313,7 @@ function put(change){
 }
 function edited(){window.__lastIn=Date.now();if(!put({body:$('body').innerHTML,rich:true}))document.execCommand('undo');count();renderList()}
 $('body').addEventListener('input',edited);
-$('body').addEventListener('paste',e=>{e.preventDefault();if(notes[current].cat==='diary'&&pasted(e,'note'))return;document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
+$('body').addEventListener('paste',e=>{e.preventDefault();if(notes[current].cat==='diary'&&pasted(e,'note'))return;const im=imageIn(e.clipboardData);if(im){say('사진을 붙이는 중…');shrink(im,900,'image/jpeg',u=>{$('body').focus();exec('insertImage',u);say('사진을 붙였어요.')});return}document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
 
 let range=null, sel=null;
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&$('body').contains(s.anchorNode))range=s.getRangeAt(0).cloneRange()});
@@ -1361,13 +1376,18 @@ function picker(label,cmd){
   });
   const chip=document.createElement('span'); chip.className='chip'; chip.style.background=chosen[cmd]; chips[cmd]=chip; b.append(chip); return b;
 }
+const cssFam=v=>/^(sans-serif|serif|monospace|cursive)$/.test(v)?v:'"'+String(v).replace(/["\\]/g,'')+'"';
 const font=document.createElement('select'); font.setAttribute('aria-label','글씨체');
 for(const [n,v] of [['고딕','sans-serif'],['명조','serif'],['고정폭','monospace'],['필기풍','cursive']])font.add(new Option(n,v));
 font.add(new Option('＋ 글꼴 추가…','__add'));
 let fontPrev=font.value;
 font.onchange=()=>{
   if(font.value==='__add'){font.value=fontPrev;fontFile.click();return}
-  fontPrev=font.value; exec('fontName',font.value);
+  fontPrev=font.value;
+  const fam=cssFam(font.value);
+  const hasSel=range&&!range.collapsed&&$('body').contains(range.startContainer);
+  if(hasSel)exec('fontName',fam);
+  else if(current){put({ffam:font.value});$('body').style.fontFamily=fam;say('글꼴을 이 노트 전체에 적용했어요. (일부만 바꾸려면 글자를 먼저 선택하세요)')}
 };
 const fw=document.createElement('span'); fw.id='fontwrap'; fw.title='글꼴'; fw.append(font);
 const sizeBox=document.createElement('span'); sizeBox.id='sizebox'; sizeBox.title='글자 크기';
@@ -1511,7 +1531,7 @@ $('tools').addEventListener('pointerdown',e=>{
 });
 const doneBtn=btn('완료',()=>{setArrange(false)}); doneBtn.className='done';
 const findBar=[];
-const fontFile=document.createElement('input'); fontFile.type='file'; fontFile.accept='.ttf,.otf,.woff,.woff2'; fontFile.hidden=true; document.body.append(fontFile);
+const fontFile=document.createElement('input'); fontFile.type='file'; fontFile.accept=''; fontFile.hidden=true; document.body.append(fontFile);
 function fontStore(mode){
   return new Promise((ok,no)=>{
     const r=indexedDB.open('omninote-fonts',1);
@@ -1525,11 +1545,16 @@ async function addFont(name,buffer){
 }
 fontFile.onchange=async()=>{
   const f=fontFile.files[0]; fontFile.value=''; if(!f)return;
-  const name=f.name.replace(/\.[^.]+$/,'').replace(/[^\w가-힣 -]/g,' ').trim()||'내 글씨체';
+  if(/\.(zip|7z|rar|egg)$/i.test(f.name)){say('압축 파일이에요. 압축을 풀어서 .ttf / .otf 파일을 골라 주세요.');return}
+  if(/\.ttc$/i.test(f.name)){say('.ttc 묶음 글꼴은 못 써요. .ttf 또는 .otf 파일을 골라 주세요.');return}
+  let name=f.name.replace(/\.[^.]+$/,'').replace(/[^\w가-힣 -]/g,' ').replace(/\s+/g,' ').trim()||'내 글씨체';
   try{
-    const buffer=await f.arrayBuffer(); await addFont(name,buffer); font.value=fontPrev=name; exec('fontName',name);
+    const buffer=await f.arrayBuffer(); await addFont(name,buffer); font.value=fontPrev=name;
+    const fam=cssFam(name),hasSel=range&&!range.collapsed&&$('body').contains(range.startContainer);
+    if(hasSel)exec('fontName',fam); else if(current){put({ffam:name});$('body').style.fontFamily=fam}
+    say('\''+name+'\' 글씨체를 '+(hasSel?'선택한 글자에':'이 노트에')+' 적용했어요.');
     (await fontStore('readwrite')).put(buffer,name);
-  }catch(e){say('이 글씨체 파일을 열지 못했어요.')}
+  }catch(e){say('이 글씨체 파일을 열지 못했어요. (.ttf / .otf / .woff 파일인지 확인해 주세요)')}
 };
 (async()=>{try{
   const req=(await fontStore('readonly')).openCursor();
@@ -3435,7 +3460,7 @@ tick();
       ['굵게','B','굵게'],['기울임','I','기울임'],['밑줄','U','밑줄'],['링크','K','링크'],['찾기','F','찾기'],
       ['취소선','Shift+X','취소선'],['왼쪽 정렬','Shift+L','왼쪽 정렬'],['가운데 정렬','Shift+E','가운데 정렬'],['오른쪽 정렬','Shift+R','오른쪽 정렬'],
       ['1. 목록','Shift+7','번호 목록'],['• 목록','Shift+8','글머리 목록'],['체크리스트','Shift+9','체크리스트'],
-      ['글자 크게','Shift+.','글자 크기 +'],['글자 작게','Shift+,','글자 크기 −'],['탭 추가','Alt+T','새 탭'],['다음 탭','Alt+]','다음 탭'],['이전 탭','Alt+[','이전 탭'],['저장','S','저장(자동 저장 안내)']
+      ['글자 크게','Shift+.','글자 크기 +'],['글자 작게','Shift+,','글자 크기 −'],['탭 추가','Alt+T','새 탭'],['다음 탭',']','다음 탭 (Alt 함께 눌러도 돼요)'],['이전 탭','[','이전 탭'],['페이지 구분선','Enter','페이지 구분선 넣기'],['저장','S','저장(자동 저장 안내)']
     ];
     const tb=lab=>[...$('tools').querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===lab);
     const go=(e,fn)=>{e.preventDefault();fn();return true};
@@ -3446,6 +3471,8 @@ tick();
       const body=$('body'),inEd=body&&(document.activeElement===body||body.contains(document.activeElement));
       const k=(e.key||'').toLowerCase(),c=e.code||'';
       if(!e.shiftKey&&!e.altKey&&k==='s')return go(e,()=>{try{toast('자동으로 저장되고 있어요.')}catch(x){}});
+      if(!e.shiftKey&&(c==='BracketRight'||c==='BracketLeft')){return go(e,()=>tabStep(c==='BracketRight'?1:-1))}
+      if(!e.shiftKey&&!e.altKey&&c==='Enter'&&inEd&&$('pgbtn'))return go(e,()=>$('pgbtn').click());
       if(e.altKey&&!e.shiftKey){
         if(c==='KeyT'&&$('addtab'))return go(e,()=>$('addtab').click());
         if(c==='BracketRight')return go(e,()=>tabStep(1));
@@ -3475,6 +3502,92 @@ tick();
       w.append(box);w.onclick=ev=>{if(ev.target===w)w.remove()};document.addEventListener('keydown',function f(ev){if(ev.key==='Escape'){w.remove();document.removeEventListener('keydown',f)}});document.body.append(w);
     };
     m.prepend(btnH);
+  })();
+
+  /* ---- v64 분류 칸 폭: 고른 글자에 맞춤 ---- */
+  (function fitCat(){
+    const c=$('cat');if(!c)return;
+    const fit=()=>{const o=c.options[c.selectedIndex];if(!o)return;const cs=getComputedStyle(c),m=document.createElement('span');
+      m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:'+cs.font+';letter-spacing:'+cs.letterSpacing;m.textContent=o.text;document.body.append(m);
+      const w=m.getBoundingClientRect().width;m.remove();if(w)c.style.width=Math.ceil(w+16+30)+'px'};
+    c.addEventListener('change',fit);
+    const _r=renderEditor;renderEditor=function(){const v=_r.apply(this,arguments);try{fit()}catch(e){}return v};
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{fit()}catch(e){}});
+    try{fit()}catch(e){}
+  })();
+
+  /* ---- v66 페이지 구분선 ---- */
+  (function pgbr(){
+    const st=document.createElement('style');
+    st.textContent='#body hr.pgbr{border:0;border-top:2px dashed #b9b4aa;margin:26px 0 22px;height:0;overflow:visible;position:relative;clear:both}#body hr.pgbr::after{content:"페이지 구분";position:absolute;left:50%;top:-9px;transform:translateX(-50%);background:var(--pgbg,#ecede8);color:#8d877b;font:11px/16px sans-serif;padding:0 10px}@media print{#body hr.pgbr{border:0;page-break-after:always;break-after:page;margin:0}#body hr.pgbr::after{display:none}}';
+    document.head.append(st);
+    const fixbg=()=>{try{const c=getComputedStyle($('body')).backgroundColor;if(c&&c!=='rgba(0, 0, 0, 0)')$('body').style.setProperty('--pgbg',c)}catch(e){}};fixbg();new MutationObserver(fixbg).observe(document.body,{attributes:true,attributeFilter:['class']});
+    const ref=[...$('tools').querySelectorAll('button')].find(x=>x.getAttribute('aria-label')==='표');
+    const b=btn('',()=>{
+      $('body').focus();
+      document.execCommand('insertHTML',false,'<hr class="pgbr"><p><br></p>');
+      try{edited()}catch(e){}
+    },'페이지 구분선');
+    b.id='pgbtn';b.dataset.g='d';
+    b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 6h14M5 18h14"/><path d="M3 12h3M9 12h3M15 12h3" stroke-dasharray="3 3"/></svg><span class="tl">구분선</span>';
+    if(ref)ref.after(b);else $('tools').append(b);
+  })();
+
+  /* ---- v68 맞춤법: 밑줄 켜기/끄기 + 자주 틀리는 말 교정 ---- */
+  (function spell(){
+    const KEY='omninote.spell';
+    const get=()=>{try{return localStorage.getItem(KEY)!=='off'}catch(e){return true}};
+    const apply=on=>{for(const id of ['body','title']){const e=$(id);if(e)e.spellcheck=on}};
+    let on=get();apply(on);
+    const m=$('menu');
+    const tg=document.createElement('button');tg.type='button';tg.id='spellbtn';tg.style.gridColumn='1/-1';
+    const lab=()=>{tg.textContent=on?'맞춤법 빨간 밑줄 끄기':'맞춤법 빨간 밑줄 켜기'};lab();
+    tg.onclick=()=>{on=!on;try{localStorage.setItem(KEY,on?'on':'off')}catch(e){}apply(on);lab();m.hidden=true;$('more').setAttribute('aria-expanded',false);try{toast(on?'빨간 밑줄을 켰어요.':'빨간 밑줄을 껐어요.')}catch(e){}};
+    // [찾는 말, 바꿀 말, 이유]
+    const R=[
+      [/됬/g,'됐','되었 → 됐'],[/되서/g,'돼서','되어서 → 돼서'],[/안되요/g,'안 돼요','안 돼요'],[/않되/g,'안 되','않 → 안'],[/안됬/g,'안 됐','안 됐'],
+      [/되요/g,'돼요','되어요 → 돼요'],[/몇 ?일/g,'며칠','며칠이 표준어'],[/어떻해/g,'어떡해','어떡해'],[/웬지/g,'왠지','왠지'],[/금새/g,'금세','금세'],
+      [/희안/g,'희한','희한'],[/설레임/g,'설렘','설렘'],[/(할|갈|볼|줄|올|쓸|먹을|할|드릴|해줄)께/g,'$1게','-ㄹ게'],[/일부로/g,'일부러','일부러'],
+      [/어의없/g,'어이없','어이없다'],[/오랫만/g,'오랜만','오랜만'],[/뵈요/g,'봬요','뵈어요 → 봬요'],[/왠만/g,'웬만','웬만하다'],[/역활/g,'역할','역할'],
+      [/깨끗히/g,'깨끗이','깨끗이'],[/곰곰히/g,'곰곰이','곰곰이'],[/일찌기/g,'일찍이','일찍이'],[/갯수/g,'개수','개수'],[/하므로써/g,'함으로써','함으로써'],
+      [/사겼/g,'사귀었','사귀었'],[/쉽상/g,'십상','십상'],[/바램/g,'바람','바람(바라는 것)'],[/며칠 ?날/g,'며칟날','']
+    ].filter(r=>r[2]);
+    function scan(){
+      const out=[],w=document.createTreeWalker($('body'),NodeFilter.SHOW_TEXT);
+      for(let n;n=w.nextNode();){
+        const t=n.nodeValue;
+        for(const [re,to,why] of R){re.lastIndex=0;let x;while(x=re.exec(t)){
+          const rep=x[0].replace(new RegExp(re.source),to);
+          if(rep!==x[0])out.push({n,i:x.index,len:x[0].length,from:x[0],to:rep,why,ctx:t.slice(Math.max(0,x.index-8),x.index+x[0].length+8)});
+        }}
+      }
+      return out.sort((a,b)=>a.n===b.n?a.i-b.i:0);
+    }
+    function fix(it){
+      if(it.n.nodeValue.substr(it.i,it.len)!==it.from)return false;
+      it.n.nodeValue=it.n.nodeValue.slice(0,it.i)+it.to+it.n.nodeValue.slice(it.i+it.len);return true;
+    }
+    function panel(){
+      document.querySelector('.kbhelp.spl')?.remove();
+      const list=scan();
+      const w=document.createElement('div');w.className='kbhelp spl';const box=document.createElement('div');
+      const h=document.createElement('b');h.textContent=list.length?'맞춤법 제안 '+list.length+'건':'맞춤법 검사';box.append(h);
+      if(!list.length){const d=document.createElement('div');d.className='meta';d.textContent='자주 틀리는 말 중에서 고칠 곳을 못 찾았어요.';box.append(d)}
+      for(const it of list.slice(0,40)){
+        const r=document.createElement('div');r.className='r';
+        const sp=document.createElement('span');sp.textContent=it.from+' → '+it.to+'  ·  …'+it.ctx+'…';
+        const b=document.createElement('button');b.type='button';b.textContent='고치기';b.style.cssText='white-space:nowrap;flex:none;min-width:64px;padding:0 14px;height:36px';
+        b.onclick=()=>{if(fix(it)){try{edited()}catch(e){}}panel()};
+        r.append(sp,b);box.append(r);
+      }
+      if(list.length>1){const all=document.createElement('button');all.type='button';all.textContent='모두 고치기';all.onclick=()=>{for(const it of [...list].reverse())fix(it);try{edited()}catch(e){}panel();try{toast('모두 고쳤어요.')}catch(e){}};box.append(all)}
+      const note=document.createElement('div');note.className='meta';note.textContent='자주 틀리는 말 위주의 간단한 검사예요. 띄어쓰기·문장 전체는 못 봐요. 고치기 전에 뜻이 맞는지 확인하세요.';box.append(note);
+      const cl=document.createElement('button');cl.type='button';cl.textContent='닫기';cl.onclick=()=>w.remove();box.append(cl);
+      w.append(box);w.onclick=ev=>{if(ev.target===w)w.remove()};document.body.append(w);
+    }
+    const ck=document.createElement('button');ck.type='button';ck.id='spellchk';ck.textContent='맞춤법 검사';ck.style.gridColumn='1/-1';
+    ck.onclick=()=>{m.hidden=true;$('more').setAttribute('aria-expanded',false);panel()};
+    m.prepend(tg);m.prepend(ck);
   })();
 })();
 </script>
